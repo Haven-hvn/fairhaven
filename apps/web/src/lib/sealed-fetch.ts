@@ -70,18 +70,24 @@ export async function fetchSealedBytes(opts: SealedFetchOptions): Promise<Uint8A
 
   // Owner-aware resolution across primary Filecoin network, then alternate network:
   // FilBeam CDN (when withCdn) + on-chain PDP datasets of the uploader.
+  // Never fall through to a throwaway-account StorageManager download when we
+  // know the uploader wallet (matching haven-dapp) — that only masks the real
+  // error behind "All provider retrieval attempts failed ... Too many promises rejected".
   if (!opts.forceStorage && opts.owner && OWNER_RE.test(opts.owner)) {
+    const owner = opts.owner.toLowerCase() as `0x${string}`
     const { tryFrom, resolvePieceUrl, filbeamResolver, chainResolver } = await import('@filoz/synapse-core/piece')
     const parsed = tryFrom(opts.piece)
     const resolvers = withCdn ? [filbeamResolver, chainResolver] : [chainResolver, filbeamResolver]
+    const errors: string[] = []
 
     for (const chainId of chainOrder) {
       if (opts.signal?.aborted) throw new DOMException('Fetch cancelled', 'AbortError')
+      const netLabel = chainId === 314159 ? 'calibration' : 'mainnet'
       const synapse = createSynapse(chainId)
       if (parsed != null) {
         try {
           const url = await resolvePieceUrl({
-            address: opts.owner.toLowerCase() as `0x${string}`,
+            address: owner,
             client: synapse.client,
             pieceCid: parsed,
             resolvers,
@@ -94,11 +100,12 @@ export async function fetchSealedBytes(opts: SealedFetchOptions): Promise<Uint8A
         } catch (e) {
           if (opts.signal?.aborted) throw e
           lastOwnerErr = e
+          errors.push(`${netLabel} resolve: ${e instanceof Error ? e.message : String(e)}`)
         }
       }
       // Direct FilBeam CDN URL fallback for this Filecoin network
       if (withCdn) {
-        const directUrl = filbeamUrl(opts.owner, opts.piece, chainId)
+        const directUrl = filbeamUrl(owner, opts.piece, chainId)
         if (directUrl) {
           try {
             return await fetchResumable(directUrl, {
@@ -108,10 +115,14 @@ export async function fetchSealedBytes(opts: SealedFetchOptions): Promise<Uint8A
           } catch (e) {
             if (opts.signal?.aborted) throw e
             lastOwnerErr = e
+            errors.push(`${netLabel} filbeam: ${e instanceof Error ? e.message : String(e)}`)
           }
         }
       }
     }
+
+    const detail = errors.length > 0 ? errors.join('; ') : lastOwnerErr instanceof Error ? lastOwnerErr.message : 'piece not found'
+    throw new Error(`Filecoin retrieval failed for owner ${owner.slice(0, 10)}… (${detail})`)
   }
 
   const synapse = createSynapse(primaryChainId)
@@ -126,9 +137,7 @@ export async function fetchSealedBytes(opts: SealedFetchOptions): Promise<Uint8A
     return out
   } catch (e) {
     if (opts.signal?.aborted) throw e
-    if (lastOwnerErr instanceof Error) {
-      throw new Error(`${lastOwnerErr.message} (StorageManager fallback: ${e instanceof Error ? e.message : String(e)})`)
-    }
-    throw e
+    const msg = e instanceof Error ? e.message : String(e)
+    throw new Error(`Filecoin retrieval failed (no uploader owner on record): ${msg}`)
   }
 }
