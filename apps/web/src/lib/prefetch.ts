@@ -238,14 +238,21 @@ export function openNow(thread: ThreadRecord, media: MediaField): OpenTask {
         } catch (e) {
           // A resolved-URL fetch can return bytes the GCM open rejects
           // (bad Range resume, CDN artifact). One retry through the
-          // StorageManager's validating download, then give up.
+          // StorageManager's validating download, then surface the real error.
           if (media.piece === undefined || (e instanceof DOMException && e.name === 'AbortError')) throw e
           deleteSealed(locator)
           void osMediaCacheDelete(osCacheKey)
-          const fresh = await fetchSealedBytes(media, thread, ctrl.signal, emit, true)
-          setSealed(locator, fresh)
-          void osMediaCachePut(osCacheKey, fresh, { encrypted: true })
-          opened = await openMediaBytes(thread, media, fresh, emit, ctrl.signal)
+          try {
+            const fresh = await fetchSealedBytes(media, thread, ctrl.signal, emit, true)
+            setSealed(locator, fresh)
+            void osMediaCachePut(osCacheKey, fresh, { encrypted: true })
+            opened = await openMediaBytes(thread, media, fresh, emit, ctrl.signal)
+          } catch (e2) {
+            if (e2 instanceof DOMException && e2.name === 'AbortError') throw e2
+            const firstMsg = e instanceof Error ? e.message : String(e)
+            const retryMsg = e2 instanceof Error ? e2.message : String(e2)
+            throw new Error(`decryption failed (${firstMsg}); retry failed (${retryMsg})`)
+          }
         }
         setOpened(locator, opened)
         return opened

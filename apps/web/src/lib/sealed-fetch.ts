@@ -6,20 +6,17 @@
  * A bare `synapse.storage.download({ pieceCid })` from a throwaway account
  * discovers no providers: the StorageManager races an empty candidate set
  * and surfaces "All provider retrieval attempts failed ... Too many
- * promises rejected" for every file. haven-mobile (foc-cache) and
- * haven-dapp avoid this by scoping retrieval to the uploader: Filecoin
- * chain from the gate network, FilBeam host keyed by the record owner.
- * This module does the same: owner-aware `resolvePieceUrl` (FilBeam
- * first, PDP chain fallback) over a resumable fetch, with the
- * StorageManager download only as a last resort.
+ * promises rejected" for every file. This module scopes retrieval to the
+ * uploader: honors Haven OS Control Panel's Filecoin network (Calibration
+ * 314159 vs Mainnet 314) & FilBeam CDN setting, and automatically falls back
+ * to the alternate Filecoin network before ever touching StorageManager.
  */
 
+import { osGetFilecoinConfig } from './os-media-cache'
 import { fetchResumable, withRetry } from './retrieve'
 
 /** Filecoin chain ids (not EIP-155): mainnet 314, calibration 314159. */
 export function filecoinChainIdForGate(gateChain?: string): 314 | 314159 {
-  // Ungated/unknown defaults to calibration, matching haven-mobile:
-  // published sealed content to date is testnet, and mainnet Beam 404s it.
   if (gateChain === undefined) return 314159
   return gateChain === 'EthSepolia' ? 314159 : 314
 }
@@ -39,6 +36,8 @@ export interface SealedFetchOptions {
   owner?: string
   /** Gate chain variant (`EthSepolia`, `BaseMainnet`, ...), when gated. */
   gateChain?: string
+  /** Explicit Filecoin chain override (`314` Mainnet or `314159` Calibration). */
+  filecoinChainId?: 314 | 314159
   source: string
   withCdn: boolean
   /** Skip owner-aware resolution; go straight to the StorageManager download. */
@@ -51,49 +50,85 @@ export async function fetchSealedBytes(opts: SealedFetchOptions): Promise<Uint8A
   const { Synapse } = await import('@filoz/synapse-sdk')
   const { getChain } = await import('@filoz/synapse-core/chains')
   const { privateKeyToAccount, generatePrivateKey } = await import('viem/accounts')
-  const chainId = filecoinChainIdForGate(opts.gateChain)
-  const synapse = Synapse.create({
-    account: privateKeyToAccount(generatePrivateKey()),
-    // `@filoz/synapse-sdk` 2.x still resolves a nested `@filoz/synapse-core`
-    // 0.10.2, so `getChain` (direct 0.11.0) and `Synapse.create` (0.10.2)
-    // disagree on `FilecoinChain` at the type level only — the chain object
-    // (including the FWSS ABI) is identical at runtime. Cast this boundary.
-    chain: getChain(chainId) as unknown as NonNullable<Parameters<typeof Synapse.create>[0]['chain']>,
-    source: opts.source,
-    withCDN: opts.withCdn,
-  })
 
-  // Owner-aware resolution first: FilBeam (CDN) then on-chain PDP datasets
-  // of the uploader — the candidates a bare download never constructs.
+  const osCfg = await osGetFilecoinConfig()
+  const withCdn = osCfg?.synapseEnableCdn ?? opts.withCdn
+  const primaryChainId: 314 | 314159 =
+    opts.filecoinChainId ?? osCfg?.filecoinChainId ?? filecoinChainIdForGate(opts.gateChain)
+  const alternateChainId: 314 | 314159 = primaryChainId === 314159 ? 314 : 314159
+  const chainOrder: (314 | 314159)[] = [primaryChainId, alternateChainId]
+
+  const createSynapse = (chainId: 314 | 314159) =>
+    Synapse.create({
+      account: privateKeyToAccount(generatePrivateKey()),
+      chain: getChain(chainId) as unknown as NonNullable<Parameters<typeof Synapse.create>[0]['chain']>,
+      source: opts.source,
+      withCDN: withCdn,
+    })
+
+  let lastOwnerErr: unknown
+
+  // Owner-aware resolution across primary Filecoin network, then alternate network:
+  // FilBeam CDN (when withCdn) + on-chain PDP datasets of the uploader.
   if (!opts.forceStorage && opts.owner && OWNER_RE.test(opts.owner)) {
-    try {
-      const { tryFrom, resolvePieceUrl, filbeamResolver, chainResolver } = await import('@filoz/synapse-core/piece')
-      const parsed = tryFrom(opts.piece)
+    const { tryFrom, resolvePieceUrl, filbeamResolver, chainResolver } = await import('@filoz/synapse-core/piece')
+    const parsed = tryFrom(opts.piece)
+    const resolvers = withCdn ? [filbeamResolver, chainResolver] : [chainResolver, filbeamResolver]
+
+    for (const chainId of chainOrder) {
+      if (opts.signal?.aborted) throw new DOMException('Fetch cancelled', 'AbortError')
+      const synapse = createSynapse(chainId)
       if (parsed != null) {
-        const url = await resolvePieceUrl({
-          address: opts.owner.toLowerCase() as `0x${string}`,
-          client: synapse.client,
-          pieceCid: parsed,
-          resolvers: [filbeamResolver, chainResolver],
-          ...(opts.signal ? { signal: opts.signal } : {}),
-        })
-        return await fetchResumable(url, {
-          ...(opts.signal ? { signal: opts.signal } : {}),
-          ...(opts.onProgress ? { onProgress: opts.onProgress } : {}),
-        })
+        try {
+          const url = await resolvePieceUrl({
+            address: opts.owner.toLowerCase() as `0x${string}`,
+            client: synapse.client,
+            pieceCid: parsed,
+            resolvers,
+            ...(opts.signal ? { signal: opts.signal } : {}),
+          })
+          return await fetchResumable(url, {
+            ...(opts.signal ? { signal: opts.signal } : {}),
+            ...(opts.onProgress ? { onProgress: opts.onProgress } : {}),
+          })
+        } catch (e) {
+          if (opts.signal?.aborted) throw e
+          lastOwnerErr = e
+        }
       }
-    } catch (e) {
-      if (opts.signal?.aborted) throw e
-      // Fall through to the StorageManager download below.
+      // Direct FilBeam CDN URL fallback for this Filecoin network
+      if (withCdn) {
+        const directUrl = filbeamUrl(opts.owner, opts.piece, chainId)
+        if (directUrl) {
+          try {
+            return await fetchResumable(directUrl, {
+              ...(opts.signal ? { signal: opts.signal } : {}),
+              ...(opts.onProgress ? { onProgress: opts.onProgress } : {}),
+            })
+          } catch (e) {
+            if (opts.signal?.aborted) throw e
+            lastOwnerErr = e
+          }
+        }
+      }
     }
   }
 
+  const synapse = createSynapse(primaryChainId)
   const piece = opts.piece
-  const bytes = await withRetry(() => synapse.storage.download({ pieceCid: piece, withCDN: opts.withCdn }), {
-    ...(opts.signal ? { signal: opts.signal } : {}),
-    attempts: 2,
-  })
-  const out = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes as ArrayBuffer)
-  opts.onProgress?.(out.length, out.length)
-  return out
+  try {
+    const bytes = await withRetry(() => synapse.storage.download({ pieceCid: piece, withCDN: withCdn }), {
+      ...(opts.signal ? { signal: opts.signal } : {}),
+      attempts: 2,
+    })
+    const out = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes as ArrayBuffer)
+    opts.onProgress?.(out.length, out.length)
+    return out
+  } catch (e) {
+    if (opts.signal?.aborted) throw e
+    if (lastOwnerErr instanceof Error) {
+      throw new Error(`${lastOwnerErr.message} (StorageManager fallback: ${e instanceof Error ? e.message : String(e)})`)
+    }
+    throw e
+  }
 }

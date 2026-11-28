@@ -92,6 +92,29 @@ export async function osMediaCacheDelete(key: string | null): Promise<void> {
   }
 }
 
+export async function osGetFilecoinConfig(): Promise<{
+  filecoinChainId?: 314 | 314159
+  synapseEnableCdn?: boolean
+} | null> {
+  const provider = await getBridgeProvider()
+  if (!provider) return null
+  try {
+    const cfg = (await provider.request({ method: 'haven_getConfig' })) as {
+      filecoinChainId?: number
+      synapseEnableCdn?: boolean
+    } | null
+    if (!cfg) return null
+    const chainId =
+      cfg.filecoinChainId === 314 || cfg.filecoinChainId === 314159 ? cfg.filecoinChainId : undefined
+    return {
+      ...(chainId !== undefined ? { filecoinChainId: chainId } : {}),
+      ...(typeof cfg.synapseEnableCdn === 'boolean' ? { synapseEnableCdn: cfg.synapseEnableCdn } : {}),
+    }
+  } catch {
+    return null
+  }
+}
+
 export interface OsTransferReport {
   id: string
   direction: 'upload' | 'download'
