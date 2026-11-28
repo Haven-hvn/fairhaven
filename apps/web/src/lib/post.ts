@@ -220,16 +220,105 @@ async function sendWrite(wallet: BrowserWallet, w: EntityWrite, onProgress?: Pro
   }
 }
 
-async function pinMedia(bytes: Uint8Array, onProgress?: ProgressFn): Promise<string> {
+async function pinMedia(bytes: Uint8Array, onProgress?: ProgressFn, fileName?: string): Promise<string> {
   const { Synapse } = await import('@filoz/synapse-sdk')
   const { privateKeyToAccount, generatePrivateKey } = await import('viem/accounts')
+  const { osReportTransfer } = await import('./os-media-cache')
+  const transferId = `fh-ul-${Date.now().toString(36)}`
+  const label = fileName || 'Fairhaven attachment'
   // Reads/uploads bootstrap off a throwaway key (haven-dapp pattern); the
   // commit is paid from the wallet's Filecoin arrangements.
   const synapse = Synapse.create({ account: privateKeyToAccount(generatePrivateKey()), source: 'fairhaven-web', withCDN: env.synapseEnableCdn })
   onProgress?.({ stage: 'pinning', uploaded: 0, total: bytes.length })
-  const result = await synapse.storage.upload(bytes, { withCDN: env.synapseEnableCdn } as never)
-  onProgress?.({ stage: 'pinning', uploaded: bytes.length, total: bytes.length })
-  return String(result.pieceCid)
+  osReportTransfer({
+    id: transferId,
+    direction: 'upload',
+    label,
+    from: 'Fairhaven',
+    to: 'Filecoin Synapse',
+    loaded: 0,
+    total: bytes.length,
+    status: 'active',
+  })
+  try {
+    const result = await synapse.storage.upload(bytes, {
+      withCDN: env.synapseEnableCdn,
+      onProgress: (uploadedBytes: number) => {
+        const loaded = typeof uploadedBytes === 'number' ? Math.min(uploadedBytes, bytes.length) : 0
+        onProgress?.({ stage: 'pinning', uploaded: loaded, total: bytes.length })
+        osReportTransfer({
+          id: transferId,
+          direction: 'upload',
+          label,
+          from: 'Fairhaven',
+          to: 'Filecoin Synapse',
+          loaded,
+          total: bytes.length,
+          status: 'active',
+        })
+      },
+      onPullProgress: () => {
+        osReportTransfer({
+          id: transferId,
+          direction: 'upload',
+          label,
+          from: 'Fairhaven',
+          to: 'Filecoin Synapse',
+          loaded: bytes.length,
+          total: bytes.length,
+          status: 'active',
+          detail: 'Replicating to secondary Filecoin provider…',
+        })
+      },
+      onPiecesAdded: () => {
+        osReportTransfer({
+          id: transferId,
+          direction: 'upload',
+          label,
+          from: 'Fairhaven',
+          to: 'Filecoin Synapse',
+          loaded: bytes.length,
+          total: bytes.length,
+          status: 'active',
+          detail: 'Committing piece on-chain…',
+        })
+      },
+      onPiecesConfirmed: () => {
+        osReportTransfer({
+          id: transferId,
+          direction: 'upload',
+          label,
+          from: 'Fairhaven',
+          to: 'Filecoin Synapse',
+          loaded: bytes.length,
+          total: bytes.length,
+          status: 'active',
+          detail: 'Confirmed on Filecoin!',
+        })
+      },
+    } as never)
+    onProgress?.({ stage: 'pinning', uploaded: bytes.length, total: bytes.length })
+    osReportTransfer({
+      id: transferId,
+      direction: 'upload',
+      label,
+      from: 'Fairhaven',
+      to: 'Filecoin Synapse',
+      loaded: bytes.length,
+      total: bytes.length,
+      status: 'done',
+    })
+    return String(result.pieceCid)
+  } catch (e) {
+    osReportTransfer({
+      id: transferId,
+      direction: 'upload',
+      label,
+      status: 'error',
+      ...(e instanceof Error ? { detail: e.message } : {}),
+    })
+    throw e
+  }
 }
 
 export interface SubmitThreadArgs {
@@ -255,7 +344,7 @@ export async function submitThread(a: SubmitThreadArgs): Promise<{ key: string; 
   if (fileBytes && a.file) {
     const mimeType = a.file.type || 'application/octet-stream'
     const mime = MIME_TO_ENUM[mimeType] ?? MIME_TO_ENUM[mimeType.split(';')[0]?.trim() ?? ''] ?? 0
-    const locator = await pinMedia(sealed.mediaBytes ?? fileBytes, a.onProgress)
+    const locator = await pinMedia(sealed.mediaBytes ?? fileBytes, a.onProgress, a.file.name)
     const storedBytes = sealed.mediaBytes ?? fileBytes
     const { sha256Hex } = await import('@fairhaven/board-core')
     payload.media = {

@@ -12,6 +12,7 @@ import { hasUnlocked, parseGateJson } from './aol'
 import { fetchResumable } from './retrieve'
 import { fetchSealedBytes as fetchSealed } from './sealed-fetch'
 import { setOpened, getOpened, getSealed, setSealed, deleteSealed } from './open-cache'
+import { mediaCacheKeyFor, osMediaCacheDelete, osMediaCacheGet, osMediaCachePut, osReportTransfer } from './os-media-cache'
 import { env } from './env'
 
 export type Phase = { s: 'fetching'; received: number; total?: number } | { s: 'opening'; chunk: number; chunks: number }
@@ -51,30 +52,121 @@ export function inFlight(media: MediaField): OpenTask | undefined {
 async function fetchClearBytes(media: MediaField, signal: AbortSignal, onPhase: (p: Phase) => void): Promise<Uint8Array> {
   if (!media.fcid) throw new Error('no content reference')
   if (!env.ipfsGateway) throw new Error('clear media lives on IPFS — open it in haven-dapp')
-  // Resumable: a dropped gateway connection resumes mid-file, not from zero.
-  return fetchResumable(`${env.ipfsGateway}/ipfs/${encodeURIComponent(media.fcid)}`, {
-    signal,
-    onProgress: (received, total) => onPhase({ s: 'fetching', received, ...(total !== undefined ? { total } : {}) }),
+  const transferId = `fh-dl-${media.fcid}`
+  const label = media.name || `${media.fcid.slice(0, 14)}…`
+  osReportTransfer({
+    id: transferId,
+    direction: 'download',
+    label,
+    from: 'IPFS Gateway',
+    to: 'Fairhaven (Haven OS Cache)',
+    loaded: 0,
+    ...(media.size ? { total: media.size } : {}),
+    status: 'active',
   })
+  try {
+    // Resumable: a dropped gateway connection resumes mid-file, not from zero.
+    const bytes = await fetchResumable(`${env.ipfsGateway}/ipfs/${encodeURIComponent(media.fcid)}`, {
+      signal,
+      onProgress: (received, total) => {
+        onPhase({ s: 'fetching', received, ...(total !== undefined ? { total } : {}) })
+        osReportTransfer({
+          id: transferId,
+          direction: 'download',
+          label,
+          from: 'IPFS Gateway',
+          to: 'Fairhaven (Haven OS Cache)',
+          loaded: received,
+          ...(total ?? media.size ? { total: total ?? media.size } : {}),
+          status: 'active',
+        })
+      },
+    })
+    osReportTransfer({
+      id: transferId,
+      direction: 'download',
+      label,
+      from: 'IPFS Gateway',
+      to: 'Fairhaven (Haven OS Cache)',
+      loaded: bytes.length,
+      total: bytes.length,
+      status: 'done',
+    })
+    return bytes
+  } catch (e) {
+    osReportTransfer({
+      id: transferId,
+      direction: 'download',
+      label,
+      status: e instanceof DOMException && e.name === 'AbortError' ? 'cancelled' : 'error',
+      ...(e instanceof Error ? { detail: e.message } : {}),
+    })
+    throw e
+  }
 }
 
 async function fetchSealedBytes(media: MediaField, thread: ThreadRecord, signal: AbortSignal, onPhase: (p: Phase) => void, forceStorage = false): Promise<Uint8Array> {
   if (!media.piece) throw new Error('no piece reference')
   onPhase({ s: 'fetching', received: 0, ...(media.size ? { total: media.size } : {}) })
   if (signal.aborted) throw new DOMException('Fetch cancelled', 'AbortError')
-  const gateChain = thread.payload?.gate ? parseGateJson(thread.payload.gate)?.gate.chain : undefined
-  const bytes = await fetchSealed({
-    piece: media.piece,
-    owner: thread.owner,
-    ...(gateChain ? { gateChain } : {}),
-    source: 'fairhaven-web',
-    withCdn: env.synapseEnableCdn,
-    ...(forceStorage ? { forceStorage: true } : {}),
-    signal,
-    onProgress: (received, total) => onPhase({ s: 'fetching', received, total: media.size ?? total }),
+  const transferId = `fh-dl-${media.piece}`
+  const label = media.name || `${media.piece.slice(0, 14)}…`
+  osReportTransfer({
+    id: transferId,
+    direction: 'download',
+    label,
+    from: 'Filecoin Synapse',
+    to: 'Fairhaven (Haven OS Cache)',
+    loaded: 0,
+    ...(media.size ? { total: media.size } : {}),
+    status: 'active',
   })
-  onPhase({ s: 'fetching', received: bytes.length, ...(media.size ? { total: media.size } : { total: bytes.length }) })
-  return bytes
+  try {
+    const gateChain = thread.payload?.gate ? parseGateJson(thread.payload.gate)?.gate.chain : undefined
+    const bytes = await fetchSealed({
+      piece: media.piece,
+      owner: thread.owner,
+      ...(gateChain ? { gateChain } : {}),
+      source: 'fairhaven-web',
+      withCdn: env.synapseEnableCdn,
+      ...(forceStorage ? { forceStorage: true } : {}),
+      signal,
+      onProgress: (received, total) => {
+        onPhase({ s: 'fetching', received, total: media.size ?? total })
+        osReportTransfer({
+          id: transferId,
+          direction: 'download',
+          label,
+          from: 'Filecoin Synapse',
+          to: 'Fairhaven (Haven OS Cache)',
+          loaded: received,
+          ...(media.size ?? total ? { total: media.size ?? total } : {}),
+          status: 'active',
+        })
+      },
+    })
+    onPhase({ s: 'fetching', received: bytes.length, ...(media.size ? { total: media.size } : { total: bytes.length }) })
+    osReportTransfer({
+      id: transferId,
+      direction: 'download',
+      label,
+      from: 'Filecoin Synapse',
+      to: 'Fairhaven (Haven OS Cache)',
+      loaded: bytes.length,
+      total: media.size ?? bytes.length,
+      status: 'done',
+    })
+    return bytes
+  } catch (e) {
+    osReportTransfer({
+      id: transferId,
+      direction: 'download',
+      label,
+      status: e instanceof DOMException && e.name === 'AbortError' ? 'cancelled' : 'error',
+      ...(e instanceof Error ? { detail: e.message } : {}),
+    })
+    throw e
+  }
 }
 
 export function describeError(e: unknown): string {
@@ -119,12 +211,24 @@ export function openNow(thread: ThreadRecord, media: MediaField): OpenTask {
     },
     promise: (async () => {
       try {
+        const osCacheKey = mediaCacheKeyFor({
+          ...(media.piece !== undefined ? { piece: media.piece } : {}),
+          ...(media.fcid !== undefined ? { fcid: media.fcid } : {}),
+        })
         let stored = media.piece !== undefined ? getSealed(locator) : undefined
+        if (!stored && osCacheKey) {
+          const fromOs = await osMediaCacheGet(osCacheKey)
+          if (fromOs) {
+            stored = fromOs
+            if (media.piece !== undefined) setSealed(locator, stored)
+          }
+        }
         if (!stored) {
           stored = media.piece !== undefined
             ? await fetchSealedBytes(media, thread, ctrl.signal, emit)
             : await fetchClearBytes(media, ctrl.signal, emit)
           if (media.piece !== undefined) setSealed(locator, stored)
+          void osMediaCachePut(osCacheKey, stored, { encrypted: media.piece !== undefined })
         } else {
           emit({ s: 'fetching', received: stored.length, total: stored.length })
         }
@@ -137,8 +241,10 @@ export function openNow(thread: ThreadRecord, media: MediaField): OpenTask {
           // StorageManager's validating download, then give up.
           if (media.piece === undefined || (e instanceof DOMException && e.name === 'AbortError')) throw e
           deleteSealed(locator)
+          void osMediaCacheDelete(osCacheKey)
           const fresh = await fetchSealedBytes(media, thread, ctrl.signal, emit, true)
           setSealed(locator, fresh)
+          void osMediaCachePut(osCacheKey, fresh, { encrypted: true })
           opened = await openMediaBytes(thread, media, fresh, emit, ctrl.signal)
         }
         setOpened(locator, opened)
