@@ -43,6 +43,17 @@ const memberStore = {
   write(key: string, balance: string, at: number) {
     try { localStorage.setItem(`fh:member:${key}`, JSON.stringify({ balance, at })) } catch { /* private mode */ }
   },
+  delete(key: string) {
+    try { localStorage.removeItem(`fh:member:${key}`) } catch { /* private mode */ }
+  },
+  clear() {
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i)
+        if (k?.startsWith('fh:member:')) localStorage.removeItem(k)
+      }
+    } catch { /* private mode */ }
+  },
 }
 
 export const membership = new MembershipCache({ balanceOf, balancesOf }, { store: memberStore })

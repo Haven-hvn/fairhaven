@@ -27,6 +27,8 @@ export interface BalanceReader {
 export interface MembershipStore {
   read(key: string): { balance: string; at: number } | undefined
   write(key: string, balance: string, at: number): void
+  delete?(key: string): void
+  clear?(): void
 }
 
 export interface MembershipOptions {
@@ -147,9 +149,12 @@ export class MembershipCache {
   invalidate(gate?: BoardGate, owner?: string): void {
     if (!gate || !owner) {
       this.cache.clear()
+      try { this.store?.clear?.() } catch { /* private mode */ }
       return
     }
-    this.cache.delete(this.keyFor(gate, owner))
+    const k = this.keyFor(gate, owner)
+    this.cache.delete(k)
+    try { this.store?.delete?.(k) } catch { /* private mode */ }
   }
 }
 

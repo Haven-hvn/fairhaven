@@ -55,6 +55,16 @@ export function GateCard({ board }: { board: ResolvedBoard }) {
         {error && <small className="error">{error}</small>}
       </>
     )
+  } else if (me.isError) {
+    copy = (
+      <>
+        Could not verify your {tokenName} balance on {CHAIN_LABEL[gate.chain]}.{' '}
+        <button disabled={me.isFetching} onClick={() => void me.recheck()}>
+          {me.isFetching ? 'Checking…' : 'Check again'}
+        </button>
+        <small className="error">{me.error instanceof Error ? me.error.message : 'RPC error'}</small>
+      </>
+    )
   } else {
     copy = (
       <>
@@ -62,7 +72,9 @@ export function GateCard({ board }: { board: ResolvedBoard }) {
         <a href={`https://mint.club/token/${chainId === 8453 ? 'base' : chainId === 1 ? 'mainnet' : chainId === 10 ? 'optimism' : chainId === 42161 ? 'arbitrum' : 'sepolia'}/${gate.tokenAddress}`} target="_blank" rel="noreferrer" style={{ marginLeft: 6 }}>
           Get {tokenName}
         </a>{' '}
-        <button onClick={() => me.refetch()}>Check again</button>
+        <button disabled={me.isFetching} onClick={() => void me.recheck()}>
+          {me.isFetching ? 'Checking…' : 'Check again'}
+        </button>
         <small>Until then you see only the public parts of each post.</small>
       </>
     )

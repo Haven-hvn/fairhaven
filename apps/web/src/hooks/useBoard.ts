@@ -311,7 +311,7 @@ export function useThread(board: ResolvedBoard | null | undefined, rootKey: stri
 
 export function useMyMembership(gate: BoardGate | undefined) {
   const { address } = useAccount()
-  return useQuery({
+  const q = useQuery({
     queryKey: ['me', gate?.chain, gate?.tokenAddress, gate?.threshold.toString(), address],
     queryFn: async () => {
       if (!gate || !address) return { balance: 0n, member: false }
@@ -321,6 +321,11 @@ export function useMyMembership(gate: BoardGate | undefined) {
     enabled: !!gate && !!address,
     staleTime: 60_000,
   })
+  const recheck = useCallback(() => {
+    if (gate && address) membership.invalidate(gate, address)
+    return q.refetch()
+  }, [gate, address, q])
+  return { ...q, recheck }
 }
 
 // ── Unlock ──────────────────────────────────────────────────────────────
