@@ -236,23 +236,16 @@ export function openNow(thread: ThreadRecord, media: MediaField): OpenTask {
         try {
           opened = await openMediaBytes(thread, media, stored, emit, ctrl.signal)
         } catch (e) {
-          // A resolved-URL fetch can return bytes the GCM open rejects
-          // (bad Range resume, CDN artifact). One retry through the
-          // StorageManager's validating download, then surface the real error.
-          if (media.piece === undefined || (e instanceof DOMException && e.name === 'AbortError')) throw e
-          deleteSealed(locator)
-          void osMediaCacheDelete(osCacheKey)
-          try {
-            const fresh = await fetchSealedBytes(media, thread, ctrl.signal, emit, true)
-            setSealed(locator, fresh)
-            void osMediaCachePut(osCacheKey, fresh, { encrypted: true })
-            opened = await openMediaBytes(thread, media, fresh, emit, ctrl.signal)
-          } catch (e2) {
-            if (e2 instanceof DOMException && e2.name === 'AbortError') throw e2
-            const firstMsg = e instanceof Error ? e.message : String(e)
-            const retryMsg = e2 instanceof Error ? e2.message : String(e2)
-            throw new Error(`decryption failed (${firstMsg}); retry failed (${retryMsg})`)
+          if (e instanceof DOMException && e.name === 'AbortError') throw e
+          // Drop cached sealed bytes so the next manual retry re-fetches cleanly,
+          // and surface the actual decryption error instead of masking it behind
+          // a throwaway-account StorageManager fallback.
+          if (media.piece !== undefined) {
+            deleteSealed(locator)
+            void osMediaCacheDelete(osCacheKey)
           }
+          const msg = e instanceof Error ? e.message : String(e)
+          throw new Error(`decryption failed: ${msg}`)
         }
         setOpened(locator, opened)
         return opened
