@@ -2,12 +2,9 @@
  * Sealing primitives shared by every Fairhaven writer and reader.
  *
  * - Text plaintext encoding with zero-padding to a size bucket.
- * - Haven framed AES-256-GCM: `[12-byte base IV][u32LE index][u32LE length]
- *   [ciphertext+tag]*` over 1 MiB plaintext chunks, chunk IV = base IV with
- *   BE64(index) XORed into bytes 4..12. Byte-identical to haven-cli
- *   `encrypt_file_streaming`, haven-dapp `havenStreamEncrypt`, and
- *   dsh-haven-aol `encryptFileChunkedAesGcm`.
- * - Legacy `[12 IV][ct+tag]` accepted on open.
+ * - FEE (FRC-0120) scheme 2 streaming envelope: COSE_Encrypt (Tag 96),
+ *   chunked AES-256-GCM STREAM (alg -65793), per-file CEK wrapped under
+ *   the VetKD KEK via A256KW (alg -5).
  *
  * Key wrapping (IBE under the canister's v3 derived public key) is NOT here:
  * it needs `@icp-sdk/vetkeys` and a canister round-trip, which each client
@@ -17,25 +14,18 @@
 import * as fee from 'filecoin-encryption-envelope'
 import {
   FRAME_BASE_IV_BYTES,
-  FRAME_CHUNK_PLAINTEXT_BYTES,
   FRAME_HEADER_BYTES,
-  FRAME_MAX_CHUNK_BYTES,
   GCM_TAG_BYTES,
   PAD_BUCKETS,
   PAD_STEP,
   TEXT_MAX_BYTES,
 } from './constants.ts'
-import { concat, randomBytes, toArrayBuffer, utf8Bytes, utf8Decode, utf8Encode } from './bytes.ts'
+import { randomBytes, utf8Bytes, utf8Decode, utf8Encode } from './bytes.ts'
 
 // ── Keys ────────────────────────────────────────────────────────────────
 
 export function freshAesKey(): Uint8Array {
   return randomBytes(32)
-}
-
-async function importAesKey(raw: Uint8Array, usage: KeyUsage[]): Promise<CryptoKey> {
-  if (raw.length !== 32) throw new Error(`board-core: AES key must be 32 bytes, got ${raw.length}`)
-  return crypto.subtle.importKey('raw', toArrayBuffer(raw), { name: 'AES-GCM' }, false, usage)
 }
 
 // ── Text plaintext encoding ─────────────────────────────────────────────
@@ -68,109 +58,10 @@ export function decodeTextPlain(bytes: Uint8Array): string {
   return parsed.t
 }
 
-// ── Framing ─────────────────────────────────────────────────────────────
-
-export function deriveChunkIv(baseIv: Uint8Array, chunkIndex: number): Uint8Array {
-  if (baseIv.length !== FRAME_BASE_IV_BYTES) throw new Error('board-core: base IV must be 12 bytes')
-  const iv = new Uint8Array(baseIv)
-  const idx = BigInt(chunkIndex)
-  for (let i = 0; i < 8; i++) {
-    const shift = BigInt(8 * (7 - i))
-    const byte = Number((idx >> shift) & 0xffn)
-    iv[4 + i] = (iv[4 + i] as number) ^ byte
-  }
-  return iv
-}
-
-function u32le(n: number): Uint8Array {
-  const out = new Uint8Array(4)
-  new DataView(out.buffer).setUint32(0, n, true)
-  return out
-}
-
-function readU32le(b: Uint8Array, offset: number): number {
-  return new DataView(b.buffer, b.byteOffset + offset, 4).getUint32(0, true)
-}
-
-/** Seal bytes in the Haven framed layout under a raw 32-byte AES key. */
-export async function sealFramed(plaintext: Uint8Array, aesKey: Uint8Array): Promise<Uint8Array> {
-  const key = await importAesKey(aesKey, ['encrypt'])
-  const baseIv = randomBytes(FRAME_BASE_IV_BYTES)
-  const parts: Uint8Array[] = [baseIv]
-  const chunks = Math.max(1, Math.ceil(plaintext.length / FRAME_CHUNK_PLAINTEXT_BYTES))
-  for (let i = 0; i < chunks; i++) {
-    const slice = plaintext.subarray(i * FRAME_CHUNK_PLAINTEXT_BYTES, (i + 1) * FRAME_CHUNK_PLAINTEXT_BYTES)
-    const ct = new Uint8Array(
-      await crypto.subtle.encrypt({ name: 'AES-GCM', iv: toArrayBuffer(deriveChunkIv(baseIv, i)) }, key, toArrayBuffer(slice)),
-    )
-    parts.push(u32le(i), u32le(ct.length), ct)
-  }
-  return concat(parts)
-}
-
-/** True when `data` parses as the framed layout (vs legacy single-shot). */
-export function isFramed(data: Uint8Array): boolean {
-  if (data.length < FRAME_BASE_IV_BYTES + FRAME_HEADER_BYTES + GCM_TAG_BYTES) return false
-  let offset = FRAME_BASE_IV_BYTES
-  let expected = 0
-  while (offset < data.length) {
-    if (offset + FRAME_HEADER_BYTES > data.length) return false
-    const index = readU32le(data, offset)
-    const length = readU32le(data, offset + 4)
-    if (index !== expected) return false
-    if (length < GCM_TAG_BYTES || length > FRAME_MAX_CHUNK_BYTES) return false
-    offset += FRAME_HEADER_BYTES + length
-    if (offset > data.length) return false
-    expected++
-  }
-  return expected > 0
-}
-
 export interface OpenProgress {
-  /** Plaintext chunks opened so far and total (framed layout only). */
+  /** Plaintext chunks opened so far and total. */
   chunk: number
   chunks: number
-}
-
-export async function openFramed(sealed: Uint8Array, aesKey: Uint8Array, onProgress?: (p: OpenProgress) => void, signal?: AbortSignal): Promise<Uint8Array> {
-  const key = await importAesKey(aesKey, ['decrypt'])
-  const baseIv = sealed.subarray(0, FRAME_BASE_IV_BYTES)
-  // Count chunks first so progress has a denominator.
-  let chunks = 0
-  for (let o = FRAME_BASE_IV_BYTES; o < sealed.length; ) {
-    const len = readU32le(sealed, o + 4)
-    o += FRAME_HEADER_BYTES + len
-    chunks++
-  }
-  const out: Uint8Array[] = []
-  let offset = FRAME_BASE_IV_BYTES
-  let expected = 0
-  while (offset < sealed.length) {
-    if (signal?.aborted) throw new DOMException('Open cancelled', 'AbortError')
-    const index = readU32le(sealed, offset)
-    const length = readU32le(sealed, offset + 4)
-    if (index !== expected) throw new Error(`board-core: chunk ${index} out of order (expected ${expected})`)
-    const start = offset + FRAME_HEADER_BYTES
-    const ct = sealed.subarray(start, start + length)
-    if (ct.length !== length) throw new Error('board-core: truncated chunk')
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: toArrayBuffer(deriveChunkIv(baseIv, index)) }, key, toArrayBuffer(ct))
-    out.push(new Uint8Array(pt))
-    offset = start + length
-    expected++
-    onProgress?.({ chunk: expected, chunks })
-    // Yield between 1 MiB chunks so the UI can paint the progress line.
-    if (expected < chunks) await new Promise<void>((r) => setTimeout(r, 0))
-  }
-  return concat(out)
-}
-
-/** Legacy single-shot layout `[12 IV][ct+tag]`. */
-export async function openLegacy(sealed: Uint8Array, aesKey: Uint8Array): Promise<Uint8Array> {
-  if (sealed.length < FRAME_BASE_IV_BYTES + GCM_TAG_BYTES) throw new Error('board-core: sealed data too short')
-  const key = await importAesKey(aesKey, ['decrypt'])
-  const iv = sealed.subarray(0, FRAME_BASE_IV_BYTES)
-  const ct = sealed.subarray(FRAME_BASE_IV_BYTES)
-  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: toArrayBuffer(iv) }, key, toArrayBuffer(ct)))
 }
 
 // ── FEE (FRC-0120) streaming envelope ───────────────────────────────────
@@ -313,28 +204,17 @@ export async function openFeeRange(
   return await collectStream(result.stream, opts?.signal)
 }
 
-/** Dispatch on framing (FEE FRC-0120 first, then legacy framed / single-shot AES-GCM). */
+/** Decrypt a FEE (FRC-0120) envelope and emit completion progress. */
 export async function openAny(sealed: Uint8Array, aesKey: Uint8Array, onProgress?: (p: OpenProgress) => void, signal?: AbortSignal): Promise<Uint8Array> {
-  if (isFeeEnvelope(sealed)) {
-    const plain = await openFee(sealed, aesKey, { signal })
-    onProgress?.({ chunk: 1, chunks: 1 })
-    return plain
-  }
-  const framed = isFramed(sealed)
-  try {
-    return framed ? await openFramed(sealed, aesKey, onProgress, signal) : await openLegacy(sealed, aesKey)
-  } catch (e) {
-    if (signal?.aborted || (e instanceof DOMException && e.name === 'AbortError')) throw e
-    // Layout misdetection must not be fatal: try the other layout before
-    // blaming the key or the bytes.
-    return framed ? openLegacy(sealed, aesKey) : openFramed(sealed, aesKey, onProgress, signal)
-  }
+  const plain = await openFee(sealed, aesKey, { signal })
+  onProgress?.({ chunk: 1, chunks: 1 })
+  return plain
 }
 
 // ── Convenience: text round-trip ────────────────────────────────────────
 
 export async function sealText(text: string, aesKey: Uint8Array): Promise<Uint8Array> {
-  return sealFramed(encodeTextPlain(text), aesKey)
+  return sealFee(encodeTextPlain(text), aesKey)
 }
 
 export async function openText(sealed: Uint8Array, aesKey: Uint8Array): Promise<string> {

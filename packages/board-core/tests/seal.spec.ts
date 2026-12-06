@@ -1,25 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
   decodeTextPlain,
-  deriveChunkIv,
   deriveFeeKid,
   encodeTextPlain,
   freshAesKey,
   frostLinesFor,
   gateCidForText,
   isFeeEnvelope,
-  isFramed,
   openAny,
   openFee,
   openFeeRange,
   openText,
   padBucket,
   sealFee,
-  sealFramed,
   sealText,
 } from '../src/seal.ts'
-import { concat, randomBytes, toArrayBuffer } from '../src/bytes.ts'
-import { FRAME_CHUNK_PLAINTEXT_BYTES } from '../src/constants.ts'
 
 describe('text plaintext padding', () => {
   it('buckets lengths', () => {
@@ -46,20 +41,11 @@ describe('text plaintext padding', () => {
   })
 })
 
-describe('framed AES-GCM', () => {
-  it('derives per-chunk IVs by XOR of BE64 index into bytes 4..12', () => {
-    const base = new Uint8Array(12)
-    const iv1 = deriveChunkIv(base, 1)
-    expect([...iv1]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
-    const iv256 = deriveChunkIv(base, 256)
-    expect([...iv256]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0])
-  })
-
+describe('FEE (FRC-0120) sealing', () => {
   it('seals and opens a small text', async () => {
     const key = freshAesKey()
     const sealed = await sealText('secret', key)
-    expect(isFramed(sealed)).toBe(true)
-    expect(sealed.length).toBe(12 + 8 + 256 + 16)
+    expect(isFeeEnvelope(sealed)).toBe(true)
     expect(await openText(sealed, key)).toBe('secret')
   })
 
@@ -68,30 +54,17 @@ describe('framed AES-GCM', () => {
     await expect(openText(sealed, freshAesKey())).rejects.toThrow()
   })
 
-  it('multi-chunk round trip reports progress and honours abort', async () => {
+  it('rejects non-FEE payloads', async () => {
     const key = freshAesKey()
-    const plain = randomBytes(FRAME_CHUNK_PLAINTEXT_BYTES * 2 + 17)
-    const sealed = await sealFramed(plain, key)
-    expect(isFramed(sealed)).toBe(true)
-    const seen: number[] = []
-    const out = await openAny(sealed, key, (p) => seen.push(p.chunk))
-    expect(seen).toEqual([1, 2, 3])
-    expect(out.length).toBe(plain.length)
-    expect(out.subarray(0, 64)).toEqual(plain.subarray(0, 64))
-    expect(out.subarray(-64)).toEqual(plain.subarray(-64))
+    await expect(openAny(new Uint8Array(64), key)).rejects.toThrow(/not a FEE/)
+  })
+
+  it('honours abort signal', async () => {
+    const key = freshAesKey()
+    const sealed = await sealText('secret', key)
     const ac = new AbortController()
     ac.abort()
     await expect(openAny(sealed, key, undefined, ac.signal)).rejects.toThrow(/cancelled/)
-  })
-
-  it('opens the legacy single-shot layout', async () => {
-    const raw = freshAesKey()
-    const key = await crypto.subtle.importKey('raw', toArrayBuffer(raw), { name: 'AES-GCM' }, false, ['encrypt'])
-    const iv = randomBytes(12)
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: toArrayBuffer(iv) }, key, toArrayBuffer(encodeTextPlain('old'))))
-    const legacy = concat([iv, ct])
-    expect(isFramed(legacy)).toBe(false)
-    expect(decodeTextPlain(await openAny(legacy, raw))).toBe('old')
   })
 
   it('gate cid and frost lines', () => {
