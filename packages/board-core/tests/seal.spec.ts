@@ -2,14 +2,19 @@ import { describe, expect, it } from 'vitest'
 import {
   decodeTextPlain,
   deriveChunkIv,
+  deriveFeeKid,
   encodeTextPlain,
   freshAesKey,
   frostLinesFor,
   gateCidForText,
+  isFeeEnvelope,
   isFramed,
   openAny,
+  openFee,
+  openFeeRange,
   openText,
   padBucket,
+  sealFee,
   sealFramed,
   sealText,
 } from '../src/seal.ts'
@@ -93,5 +98,24 @@ describe('framed AES-GCM', () => {
     expect(gateCidForText('0xABCD')).toBe('sha256:abcd')
     expect(frostLinesFor(12 + 8 + 256 + 16)).toBe(2)
     expect(frostLinesFor(12 + 8 + 4096 + 16)).toBe(12)
+  })
+
+  it('seals, opens, and range-decrypts FEE (FRC-0120) envelopes', async () => {
+    const key = freshAesKey()
+    const kid = await deriveFeeKid(new TextEncoder().encode('accessol_v3:BaseMainnet:0xabc:1:100'))
+    expect(kid.length).toBe(16)
+
+    const plain = new Uint8Array(64 * 1024 + 123)
+    for (let i = 0; i < plain.length; i++) plain[i] = i & 0xff
+    const sealed = await sealFee(plain, key, { kid, chunkSize: 16 * 1024 })
+    expect(isFeeEnvelope(sealed)).toBe(true)
+
+    // Full decrypt via openFee and openAny
+    expect(await openFee(sealed, key, { kid })).toEqual(plain)
+    expect(await openAny(sealed, key)).toEqual(plain)
+
+    // Range decrypt across chunk boundary
+    const slice = await openFeeRange(sealed, key, 16000, 17000, { kid })
+    expect(slice).toEqual(plain.subarray(16000, 17000))
   })
 })

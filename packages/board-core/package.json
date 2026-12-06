@@ -27,6 +27,7 @@
     "@arkiv-network/sdk": "1.0.1",
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
+    "filecoin-encryption-envelope": "^0.1.2",
     "viem": "2.58.6"
   },
   "devDependencies": {

@@ -14,6 +14,7 @@
  * wires itself. This module only needs WebCrypto.
  */
 
+import * as fee from 'filecoin-encryption-envelope'
 import {
   FRAME_BASE_IV_BYTES,
   FRAME_CHUNK_PLAINTEXT_BYTES,
@@ -172,8 +173,153 @@ export async function openLegacy(sealed: Uint8Array, aesKey: Uint8Array): Promis
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: toArrayBuffer(iv) }, key, toArrayBuffer(ct)))
 }
 
-/** Dispatch on framing. */
+// ── FEE (FRC-0120) streaming envelope ───────────────────────────────────
+
+/** Default FEE scheme 2 plaintext chunk size (256 KiB). */
+export const FEE_CHUNK_SIZE: number = fee.constants.DEFAULT_CHUNK_SIZE
+
+/**
+ * Derive the 16-byte FEE recipient `kid` from a Haven-AOL derivation input:
+ * `sha256("haven-fee-kid:" || derivationInput)[:16]`.
+ * Matches `haven-cli` and `dsh-haven-aol` byte-for-byte.
+ */
+export async function deriveFeeKid(derivationInput: Uint8Array): Promise<Uint8Array> {
+  const prefix = utf8Encode('haven-fee-kid:')
+  const combined = new Uint8Array(prefix.length + derivationInput.length)
+  combined.set(prefix, 0)
+  combined.set(derivationInput, prefix.length)
+  const digest = await crypto.subtle.digest('SHA-256', combined)
+  return new Uint8Array(digest, 0, 16)
+}
+
+/**
+ * Cheap prefix check for a FEE (FRC-0120) COSE envelope:
+ * - COSE_Encrypt (CBOR Tag 96): `0xd8 0x60`
+ * - COSE_Encrypt0 (CBOR Tag 16): `0xd0`
+ */
+export function isFeeEnvelope(data: Uint8Array): boolean {
+  if (data.length < 2) return false
+  return (data[0] === 0xd8 && data[1] === 0x60) || data[0] === 0xd0
+}
+
+function streamFromBytes(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (bytes.length > 0) controller.enqueue(bytes)
+      controller.close()
+    },
+  })
+}
+
+async function collectStream(stream: ReadableStream<Uint8Array>, signal?: AbortSignal): Promise<Uint8Array> {
+  const chunks: Uint8Array[] = []
+  let total = 0
+  const reader = stream.getReader()
+  try {
+    for (;;) {
+      if (signal?.aborted) {
+        await reader.cancel()
+        throw new DOMException('Open cancelled', 'AbortError')
+      }
+      const { done, value } = await reader.read()
+      if (done) break
+      chunks.push(value)
+      total += value.length
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    out.set(chunk, offset)
+    offset += chunk.length
+  }
+  return out
+}
+
+/**
+ * Seal bytes into a FEE (FRC-0120) scheme 2 envelope (COSE_Encrypt Tag 96,
+ * chunked AES-256-GCM STREAM alg -65793) with a fresh 32-byte CEK wrapped
+ * under `kek` using A256KW (alg -5).
+ */
+export async function sealFee(
+  plaintext: Uint8Array,
+  kek: Uint8Array,
+  opts?: { kid?: Uint8Array; chunkSize?: number },
+): Promise<Uint8Array> {
+  if (kek.length !== fee.constants.KEY_SIZE) {
+    throw new Error(`board-core: AES key must be ${fee.constants.KEY_SIZE} bytes, got ${kek.length}`)
+  }
+  const cek = freshAesKey()
+  try {
+    const recipient = opts?.kid !== undefined
+      ? { alg: fee.constants.ALG_A256KW as -5, kek, kid: opts.kid }
+      : { alg: fee.constants.ALG_A256KW as -5, kek }
+    const encryptedStream = streamFromBytes(plaintext).pipeThrough(
+      fee.encrypt({
+        cek,
+        contentLength: plaintext.length,
+        ...(opts?.chunkSize !== undefined ? { chunkSize: opts.chunkSize } : {}),
+        recipients: [recipient],
+      }),
+    )
+    return await collectStream(encryptedStream)
+  } finally {
+    cek.fill(0)
+  }
+}
+
+/**
+ * Decrypt a FEE (FRC-0120) scheme 2 envelope using an A256KW KEK.
+ */
+export async function openFee(
+  sealed: Uint8Array,
+  kek: Uint8Array,
+  opts?: { kid?: Uint8Array; signal?: AbortSignal },
+): Promise<Uint8Array> {
+  if (kek.length !== fee.constants.KEY_SIZE) {
+    throw new Error(`board-core: AES key must be ${fee.constants.KEY_SIZE} bytes, got ${kek.length}`)
+  }
+  if (!isFeeEnvelope(sealed)) {
+    throw new Error('board-core: payload is not a FEE (FRC-0120) COSE envelope')
+  }
+  const keys = opts?.kid !== undefined ? [{ kek, kid: opts.kid }, { kek }] : [{ kek }]
+  const unwrapper = await fee.recipients.createA256KWUnwrapper(keys)
+  const decryptedStream = streamFromBytes(sealed).pipeThrough(fee.decryptWith(unwrapper))
+  return await collectStream(decryptedStream, opts?.signal)
+}
+
+/**
+ * Authenticated byte-range decryption of a FEE (FRC-0120) scheme 2 envelope
+ * in O(chunk_size) work. `start` is inclusive, `end` is exclusive.
+ */
+export async function openFeeRange(
+  sealed: Uint8Array,
+  kek: Uint8Array,
+  start: number,
+  end: number,
+  opts?: { kid?: Uint8Array; signal?: AbortSignal },
+): Promise<Uint8Array> {
+  if (kek.length !== fee.constants.KEY_SIZE) {
+    throw new Error(`board-core: AES key must be ${fee.constants.KEY_SIZE} bytes, got ${kek.length}`)
+  }
+  if (!isFeeEnvelope(sealed)) {
+    throw new Error('board-core: payload is not a FEE (FRC-0120) COSE envelope')
+  }
+  const keys = opts?.kid !== undefined ? [{ kek, kid: opts.kid }, { kek }] : [{ kek }]
+  const unwrapper = await fee.recipients.createA256KWUnwrapper(keys)
+  const result = await fee.decryptRangeWith(sealed, unwrapper, { offset: start, length: end - start })
+  return await collectStream(result.stream, opts?.signal)
+}
+
+/** Dispatch on framing (FEE FRC-0120 first, then legacy framed / single-shot AES-GCM). */
 export async function openAny(sealed: Uint8Array, aesKey: Uint8Array, onProgress?: (p: OpenProgress) => void, signal?: AbortSignal): Promise<Uint8Array> {
+  if (isFeeEnvelope(sealed)) {
+    const plain = await openFee(sealed, aesKey, { signal })
+    onProgress?.({ chunk: 1, chunks: 1 })
+    return plain
+  }
   const framed = isFramed(sealed)
   try {
     return framed ? await openFramed(sealed, aesKey, onProgress, signal) : await openLegacy(sealed, aesKey)

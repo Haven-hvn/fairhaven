@@ -18,11 +18,12 @@
 import {
   CHAIN_VARIANTS,
   decodeTextPlain,
+  deriveFeeKid,
   encodeTextPlain,
   freshAesKey,
   gateCidForText,
   openAny,
-  sealFramed,
+  sealFee,
   sha256Hex,
   toBase64,
   fromBase64,
@@ -386,11 +387,12 @@ export async function sealPostParts(gate: BoardGate, text: string, sealText: boo
   const sdk = await import('haven-aol')
   const vetkeys = await import('@icp-sdk/vetkeys')
   const aesKey = freshAesKey()
-  const textPlain = encodeTextPlain(text)
-  const textBytes = sealText ? await sealFramed(textPlain, aesKey) : new TextEncoder().encode(text)
-  const mediaBytes = media ? (sealMedia ? await sealFramed(media, aesKey) : media) : undefined
   // IBE-wrap under the canister's VetKD derived public key for the v3 identity.
   const derivationInput = await sdk.computeDerivationInputV3(gate.chain, gate.tokenAddress, gate.threshold, epoch)
+  const kid = await deriveFeeKid(derivationInput)
+  const textPlain = encodeTextPlain(text)
+  const textBytes = sealText ? await sealFee(textPlain, aesKey, { kid }) : new TextEncoder().encode(text)
+  const mediaBytes = media ? (sealMedia ? await sealFee(media, aesKey, { kid }) : media) : undefined
   const dpk = (await derivedPublicKey()) as Parameters<typeof vetkeys.IbeCiphertext.encrypt>[0]
   const identity = vetkeys.IbeIdentity.fromBytes(derivationInput)
   const ct = vetkeys.IbeCiphertext.encrypt(dpk, identity, aesKey, vetkeys.IbeSeed.random())
