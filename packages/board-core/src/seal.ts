@@ -206,7 +206,7 @@ export async function openFeeRange(
 
 /** Decrypt a FEE (FRC-0120) envelope and emit completion progress. */
 export async function openAny(sealed: Uint8Array, aesKey: Uint8Array, onProgress?: (p: OpenProgress) => void, signal?: AbortSignal): Promise<Uint8Array> {
-  const plain = await openFee(sealed, aesKey, { signal })
+  const plain = await openFee(sealed, aesKey, signal !== undefined ? { signal } : undefined)
   onProgress?.({ chunk: 1, chunks: 1 })
   return plain
 }

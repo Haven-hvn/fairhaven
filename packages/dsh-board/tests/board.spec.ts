@@ -25,7 +25,7 @@ import {
   decodeTextPlain,
   freshAesKey,
   openAny,
-  sealFramed,
+  sealFee,
   sha256Hex,
   toBase64,
   type EntityStore,
@@ -68,7 +68,7 @@ function fakeAol(epochKey: Uint8Array): AolSeam & { calls: { seal: number; decry
     calls,
     async seal(p) {
       calls.seal++
-      const sealedBytes = await sealFramed(p.plaintext, epochKey)
+      const sealedBytes = await sealFee(p.plaintext, epochKey)
       const gate = { version: 3, cid: p.cid, chain: p.chain, tokenAddress: p.tokenAddress, threshold: p.threshold.toString(), epoch: p.epoch ?? 0, encryptedAesKey: 'ZmFrZQ==' }
       return { sealedBytes, gateMetadataJson: JSON.stringify(gate) }
     },
