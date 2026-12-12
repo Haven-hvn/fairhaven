@@ -52,7 +52,7 @@ describe('personal filters', () => {
     expect(isCommunityMuted(f, OTHER)).toBe(true)
     const out = await applyFilters(posts, f, { members, me: ME })
     expect(out.map((i) => i.hidden?.kind)).toEqual([undefined, 'community', undefined, undefined, 'community'])
-    expect(describeHidden(out[1]!.hidden!)).toMatch(/holder of 0x111111/)
+    expect(describeHidden(out[1]!.hidden!)).toMatch(/hid this token's holders/)
     expect(unmuteCommunity(f, OTHER).communities).toEqual([])
   })
 

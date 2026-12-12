@@ -12,7 +12,7 @@
  * and never sent anywhere: who you mute is nobody's business.
  */
 
-import { SEALED_TEXT, VARIANT_TO_EIP155 } from './constants.ts'
+import { SEALED_TEXT } from './constants.ts'
 import type { MembershipCache } from './membership.ts'
 import { gateSpecOf, parseGateSpec } from './service.ts'
 import type { BoardGate } from './types.ts'
@@ -36,11 +36,11 @@ export type HiddenReason = { kind: 'address' } | { kind: 'community'; gate: Boar
 export function describeHidden(r: HiddenReason): string {
   switch (r.kind) {
     case 'address':
-      return 'address muted'
+      return 'you hid this person'
     case 'community':
-      return `holder of ${r.gate.tokenAddress.slice(0, 8)}… on chain ${VARIANT_TO_EIP155[r.gate.chain]} muted`
+      return 'you hid this token\'s holders'
     case 'clear':
-      return 'public-text posts hidden'
+      return 'you hid open posts'
   }
 }
 

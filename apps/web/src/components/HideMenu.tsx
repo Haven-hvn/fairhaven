@@ -57,7 +57,7 @@ export function HideMenu({ owner, boardGate }: { owner: string; boardGate: Board
               Hide
             </button>
             {sameAsBoard && <div className="error">That is this board's own token — it would hide everyone.</div>}
-            <div className="exposure">Checked by balanceOf on that token. Stored on this device only.</div>
+            <div className="exposure">Checked by token balance. Stored on this device only.</div>
           </div>
           <div style={{ marginTop: 4 }}>
             <a href="/filters">Manage filters…</a>
