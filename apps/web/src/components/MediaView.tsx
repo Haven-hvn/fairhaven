@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { ENUM_TO_MIME, type MediaField, type ThreadRecord } from '@fairhaven/board-core'
-import { blurhashDataUrl, formatBytes, mimeKind, mimeLabel } from '@/lib/media'
+import { blurhashDataUrl, formatBytes, mimeKind, mimeKindForLabel, mimeLabel } from '@/lib/media'
 import { parseGateJson } from '@/lib/aol'
 import { env } from '@/lib/env'
 import { useSession } from '@/store/session'
@@ -26,7 +26,7 @@ import { usePrefetchMedia } from '@/hooks/usePrefetch'
  *
  * Numbers are exact; nothing is invented; the only motion is frost shimmer.
  */
-type State = { s: 'idle' } | { s: 'busy'; phase: Phase } | { s: 'open'; url: string; bytes: Uint8Array } | { s: 'error'; msg: string }
+type State = { s: 'idle' } | { s: 'busy'; phase: Phase } | { s: 'open'; url: string; bytes: Uint8Array; mime?: string } | { s: 'error'; msg: string }
 
 export function MediaView({ thread, media, compact }: { thread: ThreadRecord; media: MediaField; compact?: boolean }) {
   const version = useSession((s) => s.unlockVersion)
@@ -39,7 +39,7 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
   const { ref, onMouseEnter, onMouseLeave } = usePrefetchMedia(thread, media)
 
   const cached = getOpened(locator)
-  const [st, setSt] = useState<State>(() => (cached ? { s: 'open', url: cached.url, bytes: cached.bytes } : { s: 'idle' }))
+  const [st, setSt] = useState<State>(() => (cached ? { s: 'open', url: cached.url, bytes: cached.bytes, ...(cached.mime ? { mime: cached.mime } : {}) } : { s: 'idle' }))
   const [expanded, setExpanded] = useState(false)
   const [cancel, setCancel] = useState<(() => void) | null>(null)
 
@@ -48,14 +48,14 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
     if (st.s === 'open') return
     const c = getOpened(locator)
     if (c) {
-      setSt({ s: 'open', url: c.url, bytes: c.bytes })
+      setSt({ s: 'open', url: c.url, bytes: c.bytes, ...(c.mime ? { mime: c.mime } : {}) })
       return
     }
     const live = inFlight(media)
     if (live && st.s === 'idle') attach()
     const id = setInterval(() => {
       const c2 = getOpened(locator)
-      if (c2) setSt({ s: 'open', url: c2.url, bytes: c2.bytes })
+      if (c2) setSt({ s: 'open', url: c2.url, bytes: c2.bytes, ...(c2.mime ? { mime: c2.mime } : {}) })
     }, 800)
     return () => clearInterval(id)
   }, [locator, version, st.s])
@@ -68,7 +68,7 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
     task.promise
       .then((bytes) => {
         const c = getOpened(locator)
-        setSt({ s: 'open', url: c?.url ?? URL.createObjectURL(new Blob([bytes as BlobPart])), bytes })
+        setSt({ s: 'open', url: c?.url ?? URL.createObjectURL(new Blob([bytes as BlobPart])), bytes, ...(c?.mime ? { mime: c.mime } : {}) })
       })
       .catch((e) => {
         if (e instanceof DOMException && e.name === 'AbortError') setSt({ s: 'idle' })
@@ -89,7 +89,8 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
     attach()
   }
 
-  const label = [mimeLabel(media.mime), media.size ? formatBytes(media.size) : '', media.name ?? ''].filter(Boolean).join(' · ')
+  const effectiveKind = st.s === 'open' && !ENUM_TO_MIME[media.mime] && st.mime ? mimeKindForLabel(st.mime) : kind
+  const label = [st.s === 'open' && !ENUM_TO_MIME[media.mime] && st.mime ? st.mime : mimeLabel(media.mime), media.size ? formatBytes(media.size) : '', media.name ?? ''].filter(Boolean).join(' · ')
   const hint = media.hint ? blurhashDataUrl(media.hint) : undefined
   const busy = st.s === 'busy'
   const frostState = foreign ? 'foreign' : st.s === 'error' ? 'failed' : busy ? 'unlocking' : 'locked'
@@ -138,7 +139,7 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
   // ── Opened: inline preview (thumbnail / ready player), click to expand ──
   if (st.s === 'open') {
     if (expanded) {
-      if (kind === 'comic') {
+      if (effectiveKind === 'comic') {
         return (
           <div className="media-open" ref={ref}>
             <div className="file-info">
@@ -157,17 +158,17 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
             </a>{' '}
             · <a href={st.url} download={media.name ?? 'file'}>download</a>
           </div>
-          {kind === 'image' && <img src={st.url} alt={media.name ?? ''} onClick={() => setExpanded(false)} />}
-          {kind === 'video' && <video src={st.url} controls autoPlay preload="auto" />}
-          {kind === 'audio' && <audio src={st.url} controls autoPlay />}
-          {kind === 'pdf' && <iframe src={st.url} title={media.name ?? 'pdf'} />}
-          {kind === 'text' && <pre>{new TextDecoder().decode(st.bytes)}</pre>}
-          {kind === 'comic-rar' && (
+          {effectiveKind === 'image' && <img src={st.url} alt={media.name ?? ''} onClick={() => setExpanded(false)} />}
+          {effectiveKind === 'video' && <video src={st.url} controls autoPlay preload="auto" />}
+          {effectiveKind === 'audio' && <audio src={st.url} controls autoPlay />}
+          {effectiveKind === 'pdf' && <iframe src={st.url} title={media.name ?? 'pdf'} />}
+          {effectiveKind === 'text' && <pre>{new TextDecoder().decode(st.bytes)}</pre>}
+          {effectiveKind === 'comic-rar' && (
             <div className="muted">
               CBR (RAR) archives are not read in the browser. <a href={st.url} download={media.name ?? 'comic.cbr'}>Download</a> and convert to CBZ to read inline.
             </div>
           )}
-          {kind === 'file' && <a href={st.url} download={media.name ?? 'file'}>Download {media.name ?? 'file'}</a>}
+          {effectiveKind === 'file' && <a href={st.url} download={media.name ?? 'file'}>Download {media.name ?? 'file'}</a>}
         </div>
       )
     }
@@ -177,15 +178,15 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
         <div className="file-info">
           File: {label} ·{' '}
           <a href="#" onClick={(e) => (e.preventDefault(), setExpanded(true))}>
-            {kind === 'image' ? 'expand' : kind === 'video' || kind === 'audio' ? 'fullsize' : 'open'}
+            {effectiveKind === 'image' ? 'expand' : effectiveKind === 'video' || effectiveKind === 'audio' ? 'fullsize' : 'open'}
           </a>{' '}
           · <a href={st.url} download={media.name ?? 'file'}>download</a>
         </div>
         <div className={compact ? undefined : 'file'}>
-          {kind === 'image' && <img className="thumb" src={st.url} alt={media.name ?? ''} onClick={() => setExpanded(true)} />}
-          {kind === 'video' && <video className="thumb" src={st.url} controls preload="metadata" />}
-          {kind === 'audio' && <audio src={st.url} controls preload="metadata" />}
-          {(kind === 'pdf' || kind === 'text' || kind === 'comic' || kind === 'comic-rar' || kind === 'file') && (
+          {effectiveKind === 'image' && <img className="thumb" src={st.url} alt={media.name ?? ''} onClick={() => setExpanded(true)} />}
+          {effectiveKind === 'video' && <video className="thumb" src={st.url} controls preload="metadata" />}
+          {effectiveKind === 'audio' && <audio src={st.url} controls preload="metadata" />}
+          {(effectiveKind === 'pdf' || effectiveKind === 'text' || effectiveKind === 'comic' || effectiveKind === 'comic-rar' || effectiveKind === 'file') && (
             <div className="tile ready" onClick={() => setExpanded(true)} role="button" title="Open">
               {hint ? <img src={hint} alt="" style={{ filter: 'none', transform: 'none' }} /> : <span>{mimeLabel(media.mime) || 'file'} · ready</span>}
             </div>

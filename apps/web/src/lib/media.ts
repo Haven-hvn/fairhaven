@@ -17,6 +17,10 @@ const MIME_BY_LABEL: Record<string, string> = {
   'audio/mpeg': 'audio',
   'audio/wav': 'audio',
   'audio/ogg': 'audio',
+  'audio/mp4': 'audio',
+  'audio/flac': 'audio',
+  'audio/x-wav': 'audio',
+  'video/ogg': 'video',
   'image/png': 'image',
   'image/jpeg': 'image',
   'image/webp': 'image',
@@ -34,6 +38,13 @@ export function mimeKind(mime: number): MediaKind {
   const label = ENUM_TO_MIME[mime]
   if (!label) return 'file'
   return (MIME_BY_LABEL[label] ?? 'file') as MediaKind
+}
+
+/** Rendering bucket for a resolved mime label (record or sniffed). */
+export function mimeKindForLabel(label: string | undefined): MediaKind {
+  if (!label) return 'file'
+  if (label === 'application/zip') return 'file'
+  return (MIME_BY_LABEL[label] ?? (label.startsWith('image/') ? 'image' : label.startsWith('video/') ? 'video' : label.startsWith('audio/') ? 'audio' : 'file')) as MediaKind
 }
 
 /** Human label for a MIME enum value, e.g. `image/png`. Empty when unknown. */

@@ -7,7 +7,7 @@
  * Explicit clicks reuse the same task machinery with progress + cancel.
  */
 
-import { openAny, type MediaField, type ThreadRecord } from '@fairhaven/board-core'
+import { openAny, resolveMime, type MediaField, type ThreadRecord } from '@fairhaven/board-core'
 import { hasUnlocked, parseGateJson } from './aol'
 import { fetchResumable } from './retrieve'
 import { fetchSealedBytes as fetchSealed } from './sealed-fetch'
@@ -247,7 +247,10 @@ export function openNow(thread: ThreadRecord, media: MediaField): OpenTask {
           const msg = e instanceof Error ? e.message : String(e)
           throw new Error(`decryption failed: ${msg}`)
         }
-        setOpened(locator, opened)
+        // Metadata first, magic bytes second: known enum always wins; sniff
+        // the decrypted plaintext only when the record mime is absent/unknown.
+        const effectiveMime = resolveMime(media.mime, opened)
+        setOpened(locator, opened, effectiveMime)
         return opened
       } finally {
         tasks.delete(locator)

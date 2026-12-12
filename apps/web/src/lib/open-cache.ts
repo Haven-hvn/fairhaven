@@ -10,6 +10,7 @@
 export interface OpenedMedia {
   url: string
   bytes: Uint8Array
+  mime?: string
 }
 
 const cache = new Map<string, OpenedMedia>()
@@ -23,7 +24,7 @@ export function setOpened(locator: string, bytes: Uint8Array, mime?: string): Op
   const prev = cache.get(locator)
   if (prev) URL.revokeObjectURL(prev.url)
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], ...(mime ? [{ type: mime }] : [])))
-  const entry = { url, bytes }
+  const entry: OpenedMedia = { url, bytes, ...(mime ? { mime } : {}) }
   cache.set(locator, entry)
   return entry
 }
