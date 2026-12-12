@@ -18,9 +18,11 @@ export function FrostText({ sealedBytes, state, reason, gate }: { sealedBytes: n
         className={`frost text${state === 'unlocking' ? ' shimmer' : ''}`}
         style={{ height: lines * 11, cursor: action.verb ? 'pointer' : 'default' }}
         title={action.label}
-        aria-label={action.label}
+        aria-label={`${action.label}${action.verb ? `. ${action.verb}` : ''}`}
         role="button"
+        tabIndex={0}
         onClick={action.run}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); action.run() } }}
       >
         <span className="lock">{state === 'failed' ? <XMark /> : state === 'foreign' ? <ArrowUpRight /> : <Lock />}</span>
       </div>
