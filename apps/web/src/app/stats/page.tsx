@@ -129,7 +129,7 @@ function BoardSection({ b, s }: { b: ResolvedBoard; s: BoardStats }) {
 function YouSection({ b, m }: { b: ResolvedBoard; m: MyStats | undefined }) {
   const me = useMyMembership(b.ref.gate)
   const { unlocked, epoch } = useUnlock(b.ref.gate)
-  if (!m) return <div className="muted" style={{ textAlign: 'center' }}>Connect a wallet to see your own numbers. Nobody else's are shown; the board ranks threads, not people.</div>
+  if (!m) return <div className="muted" style={{ textAlign: 'center' }}>Connect a wallet to see your numbers. Only yours are shown.</div>
   return (
     <table className="boards" style={{ margin: '8px auto' }}>
       <tbody>

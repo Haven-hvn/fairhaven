@@ -65,7 +65,7 @@ export default function FiltersPage() {
                 <button disabled={!specGate} onClick={() => (specGate && muteCommunity(specGate), setSpec(''))}>
                   Hide
                 </button>
-                <div className="exposure">Hides any poster who holds at least the needed amount of that token. Checked live, cached a few minutes.</div>
+                <div className="exposure">Hides posters who hold at least that much of the token.</div>
               </div>
             </td>
           </tr>
