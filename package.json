@@ -2,7 +2,7 @@
   "name": "fairhaven-workspace",
   "private": true,
   "type": "module",
-  "description": "Fairhaven: a gated, pseudonymous, ephemeral message board on the Haven protocol stack (Arkiv + Haven-AOL + Filecoin + any EVM gate).",
+  "description": "Imageboard — a fast scrolling board for shared pictures and posts. New posts show up right away; some boards are members-only.",
   "license": "MIT",
   "scripts": {
     "build": "pnpm -r --filter './packages/*' run build",
