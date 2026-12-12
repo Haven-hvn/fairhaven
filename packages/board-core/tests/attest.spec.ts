@@ -205,12 +205,12 @@ describe('attestation messaging (shared across Haven apps)', () => {
   const states = ['verified', 'missing', 'invalid', 'unchecked'] as const
   it('names each state plainly', () => {
     expect(attestationLabel('verified')).toBe('member-checked')
-    expect(attestationLabel('missing')).toBe('no attestation — shown anyway')
-    expect(attestationLabel('invalid')).toBe('attestation did not validate')
+    expect(attestationLabel('missing')).toBe('no receipt — shown anyway')
+    expect(attestationLabel('invalid')).toBe('receipt did not check out')
     expect(attestationLabel('unchecked')).toBe('not checked')
     expect(describeAttestation('verified')).toBe('membership checked ✓')
-    expect(describeAttestation('missing')).toBe("shown without an attestation — the publishing app didn't include one")
-    expect(describeAttestation('invalid')).toBe("the membership proof on this post couldn't be validated")
+    expect(describeAttestation('missing')).toBe("shown without a receipt — the publishing app didn't include one")
+    expect(describeAttestation('invalid')).toBe("this post's receipt didn't check out")
     expect(describeAttestation('unchecked')).toBe('membership checks are unavailable right now')
   })
   it('never accuses the poster', () => {

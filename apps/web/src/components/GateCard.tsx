@@ -62,7 +62,6 @@ export function GateCard({ board }: { board: ResolvedBoard }) {
         <button disabled={me.isFetching} onClick={() => void me.recheck()}>
           {me.isFetching ? 'Checking…' : 'Check again'}
         </button>
-        <small className="error">{me.error instanceof Error ? me.error.message : 'RPC error'}</small>
       </>
     )
   } else {

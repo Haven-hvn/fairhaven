@@ -158,8 +158,8 @@ export type AttestationState =
 export function attestationLabel(state: AttestationState): string {
   switch (state) {
     case 'verified': return 'member-checked'
-    case 'missing': return 'no attestation — shown anyway'
-    case 'invalid': return 'attestation did not validate'
+    case 'missing': return 'no receipt — shown anyway'
+    case 'invalid': return 'receipt did not check out'
     case 'unchecked': return 'not checked'
   }
 }
@@ -168,8 +168,8 @@ export function attestationLabel(state: AttestationState): string {
 export function describeAttestation(state: AttestationState): string {
   switch (state) {
     case 'verified': return 'membership checked ✓'
-    case 'missing': return "shown without an attestation — the publishing app didn't include one"
-    case 'invalid': return "the membership proof on this post couldn't be validated"
+    case 'missing': return "shown without a receipt — the publishing app didn't include one"
+    case 'invalid': return "this post's receipt didn't check out"
     case 'unchecked': return 'membership checks are unavailable right now'
   }
 }
