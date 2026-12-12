@@ -139,7 +139,7 @@ describe('verifyMemberReceipt', () => {
     expect(verifyMemberReceipt(undefined, GATE, HOLDER, c.pub, NOW)).toEqual({ ok: false, reason: 'missing' })
     expect(verifyMemberReceipt({ epoch: 1 }, GATE, HOLDER, c.pub, NOW)).toEqual({ ok: false, reason: 'shape' })
     expect(verifyMemberReceipt({ ...r, sig: 'zz' }, GATE, HOLDER, c.pub, NOW)).toEqual({ ok: false, reason: 'shape' })
-    expect(describeReceiptReason('signature')).toMatch(/canister/)
+    expect(describeReceiptReason('signature')).toMatch(/signature/)
   })
 
   it('normalizeAttestation strips unknown fields and lowercases the signature', () => {
@@ -204,11 +204,11 @@ describe('haven media attestations (dapp / cli shapes)', () => {
 describe('attestation messaging (shared across Haven apps)', () => {
   const states = ['verified', 'missing', 'invalid', 'unchecked'] as const
   it('names each state plainly', () => {
-    expect(attestationLabel('verified')).toBe('attested')
+    expect(attestationLabel('verified')).toBe('member-checked')
     expect(attestationLabel('missing')).toBe('no attestation — shown anyway')
     expect(attestationLabel('invalid')).toBe('attestation did not validate')
     expect(attestationLabel('unchecked')).toBe('not checked')
-    expect(describeAttestation('verified')).toBe('membership attested by Haven-AOL')
+    expect(describeAttestation('verified')).toBe('membership checked ✓')
     expect(describeAttestation('missing')).toBe("shown without an attestation — the publishing app didn't include one")
     expect(describeAttestation('invalid')).toBe("the membership proof on this post couldn't be validated")
     expect(describeAttestation('unchecked')).toBe('membership checks are unavailable right now')

@@ -126,8 +126,8 @@ export function describeReceiptReason(r: ReceiptReason): string {
     case 'epoch': return 'receipt epoch does not match its timestamp'
     case 'future': return 'receipt dated after the post'
     case 'expired': return 'receipt older than one epoch at post time'
-    case 'signature': return 'receipt not signed by the Haven-AOL canister'
-    case 'unsupported_chain': return 'gate chain has no Haven-AOL attestation support'
+    case 'signature': return 'member receipt signature did not check out'
+    case 'unsupported_chain': return 'this token network is not supported yet'
   }
 }
 
@@ -157,7 +157,7 @@ export type AttestationState =
 /** Short badge text for a listing row. */
 export function attestationLabel(state: AttestationState): string {
   switch (state) {
-    case 'verified': return 'attested'
+    case 'verified': return 'member-checked'
     case 'missing': return 'no attestation — shown anyway'
     case 'invalid': return 'attestation did not validate'
     case 'unchecked': return 'not checked'
@@ -167,7 +167,7 @@ export function attestationLabel(state: AttestationState): string {
 /** One-sentence explanation, suitable for a tooltip or notice line. */
 export function describeAttestation(state: AttestationState): string {
   switch (state) {
-    case 'verified': return 'membership attested by Haven-AOL'
+    case 'verified': return 'membership checked ✓'
     case 'missing': return "shown without an attestation — the publishing app didn't include one"
     case 'invalid': return "the membership proof on this post couldn't be validated"
     case 'unchecked': return 'membership checks are unavailable right now'

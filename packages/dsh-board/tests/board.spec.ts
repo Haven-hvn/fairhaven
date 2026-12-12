@@ -305,7 +305,7 @@ describe('dsh-board runtime', () => {
     expect(t.replies.map((r) => r.key)).toEqual([okKey])
     expect(t.rejected.map((r) => [r.key, r.reason])).toEqual([
       [strangerKey, 'no membership receipt'],
-      [forgedKey, 'receipt not signed by the Haven-AOL canister'],
+      [forgedKey, 'member receipt signature did not check out'],
       [tamperedKey, 'sha256_ct does not match stored text'],
     ])
   })
