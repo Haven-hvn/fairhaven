@@ -505,3 +505,7 @@ video.thumb {
   padding: 2px 8px 2px 0;
   color: var(--subject);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .frost.shimmer::after { animation: none !important; }
+}
