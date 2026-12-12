@@ -105,7 +105,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
           <tr>
             <td>Subject</td>
             <td>
-              <input type="text" value={subject} maxLength={128} onChange={(e) => setSubject(e.target.value)} placeholder="Title — everyone can see this" />
+              <input type="text" value={subject} maxLength={128} onChange={(e) => setSubject(e.target.value)} placeholder="Title — everyone can see this" aria-label="Subject" />
               {subjBytes > SUBJECT_MAX_BYTES && <span className="error"> too long</span>}
             </td>
           </tr>
@@ -118,7 +118,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
             </label>
           </td>
           <td>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={isReply ? 'Reply. Quote with >>12345678. Lines starting with > are green.' : 'Say something.'} />
+            <textarea value={text} onChange={(e) => setText(e.target.value)} aria-label="Comment" placeholder={isReply ? 'Reply. Quote with >>12345678. Lines starting with > are green.' : 'Say something.'} />
             <div className="exposure">
               {textBytes}/{TEXT_MAX_BYTES} bytes
             </div>
@@ -133,7 +133,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
               </label>
             </td>
             <td>
-              <input type="file" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.cbz,.cbr" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <input type="file" aria-label="Attach a file" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.cbz,.cbr" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               {file && <span className="muted"> {file.name} ({Math.round(file.size / 1024)} KB, stored online when you post)</span>}
             </td>
           </tr>
