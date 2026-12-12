@@ -7,7 +7,8 @@ export default function ExpiredPage() {
         <Mark size={48} />
       </div>
       <h1>Thread expired</h1>
-      <p>This thread's time ran out, and its key is gone with it. Posts here are never archived.</p>
+      <p>This thread has expired. Old posts are deleted, not kept.</p>
+      <p><a href="/">Back to the front page</a></p>
     </div>
   )
 }

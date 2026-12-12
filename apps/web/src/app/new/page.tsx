@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAccount, useWalletClient } from 'wagmi'
 import { useQuery } from '@tanstack/react-query'
-import { CHAIN_VARIANTS, CHAIN_LABEL, VARIANT_TO_EIP155, isBoardSlug, type BoardGate, type ChainVariant } from '@fairhaven/board-core'
+import { CHAIN_VARIANTS, CHAIN_LABEL, isBoardSlug, type BoardGate, type ChainVariant } from '@fairhaven/board-core'
 import { submitBoardDef, writeProgressLabel, type WriteProgress } from '@/lib/post'
 import { membership } from '@/lib/evm'
 
@@ -105,14 +105,14 @@ export default function NewBoardPage() {
               <select value={chain} onChange={(e) => setChain(e.target.value as ChainVariant)}>
                 {CHAIN_VARIANTS.map((c) => (
                   <option key={c} value={c}>
-                    {CHAIN_LABEL[c]} ({VARIANT_TO_EIP155[c]})
+                    {CHAIN_LABEL[c]}
                   </option>
                 ))}
               </select>{' '}
               <input type="text" value={token} onChange={(e) => setToken(e.target.value.trim())} placeholder="Token address (0x…)" style={{ width: 'min(340px, calc(100vw - 260px))' }} /> ≥{' '}
               <input type="text" value={threshold} onChange={(e) => setThreshold(e.target.value.trim())} style={{ width: 80 }} />
               <div className="exposure">
-                Smallest units of the token (for most tokens, “1 token” = 1000000000000000000).
+                In the token's smallest units (usually 1 token = 1000000000000000000).
                 {gate && address && holds.data !== undefined && <> You hold <b>{holds.data.toString()}</b>.</>}
               </div>
             </td>
@@ -128,10 +128,10 @@ export default function NewBoardPage() {
             <td>Defaults</td>
             <td>
               <label>
-                <input type="checkbox" checked={sealText} onChange={(e) => setSealText(e.target.checked)} /> seal text
+                <input type="checkbox" checked={sealText} onChange={(e) => setSealText(e.target.checked)} /> lock text
               </label>{' '}
               <label>
-                <input type="checkbox" checked={sealMedia} onChange={(e) => setSealMedia(e.target.checked)} /> seal files
+                <input type="checkbox" checked={sealMedia} onChange={(e) => setSealMedia(e.target.checked)} /> lock files
               </label>
               <div className="exposure">Posters can override per post.</div>
             </td>
@@ -139,8 +139,8 @@ export default function NewBoardPage() {
           <tr>
             <td>Lifetimes</td>
             <td>
-              threads <input type="text" value={threadDays} onChange={(e) => setThreadDays(e.target.value)} style={{ width: 50 }} /> d · replies <input type="text" value={postDays} onChange={(e) => setPostDays(e.target.value)} style={{ width: 50 }} /> d · board{' '}
-              <input type="text" value={boardDays} onChange={(e) => setBoardDays(e.target.value)} style={{ width: 50 }} /> d
+              threads <input type="text" value={threadDays} onChange={(e) => setThreadDays(e.target.value)} style={{ width: 50 }} /> days · replies <input type="text" value={postDays} onChange={(e) => setPostDays(e.target.value)} style={{ width: 50 }} /> days · board{' '}
+              <input type="text" value={boardDays} onChange={(e) => setBoardDays(e.target.value)} style={{ width: 50 }} /> days
               <div className="exposure">The board lasts as long as you set here, then disappears.</div>
             </td>
           </tr>
