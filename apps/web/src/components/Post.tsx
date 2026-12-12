@@ -56,7 +56,7 @@ function useDelete(ctx: PostContext) {
         await deletePost(wc as never, key)
         ctx.onDeleted?.()
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e))
+        setError('Delete failed — try again')
       } finally {
         setBusy(false)
       }
@@ -87,11 +87,6 @@ export function OpView({ thread, ctx, onIndex }: { thread: ThreadRecord; ctx: Po
       <div className="meta">
         <span className="subject">{thread.subject}</span> <span className="name" title={thread.owner}>{shortAddress(thread.owner)}</span>
         {you && <span className="you-tag"> (you)</span>} <AttnBadge rec={thread} />{' '}
-        {thread.source === 'haven' && (
-          <span className="muted" title={thread.grp}>
-            via {thread.grp.split('.')[1]}{' '}
-          </span>
-        )}
         <Time block={thread.createdAt} ctx={ctx} /> <span className="postid">
           No.<a href={`#p${shortKey(thread.key)}`} onClick={(e) => (e.preventDefault(), ctx.onReplyTo?.(thread.key))} title="Quote this post">{shortKey(thread.key)}</a>
         </span>{' '}
