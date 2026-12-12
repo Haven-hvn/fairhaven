@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAccount, useWalletClient } from 'wagmi'
 import { TEXT_MAX_BYTES, SUBJECT_MAX_BYTES, utf8Bytes, type ResolvedBoard, type ThreadRecord } from '@fairhaven/board-core'
 import { useMyMembership } from '@/hooks/useBoard'
@@ -29,6 +29,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
   const failPending = useSession((s) => s.failPending)
 
   const [subject, setSubject] = useState('')
+  const textRef = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [sealText, setSealText] = useState(board.defaults.sealText)
@@ -70,9 +71,14 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
       setFile(null)
       setNoBump(false)
       setParentKey(undefined)
+      textRef.current?.focus()
       onPosted?.(res.key)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const raw = e instanceof Error ? e.message.toLowerCase() : ''
+      const msg =
+        raw.includes('user rejected') || raw.includes('user denied') || raw.includes('rejected the request')
+          ? 'Cancelled — nothing was signed.'
+          : 'Posting failed — try again'
       failPending(tempId, msg)
       setError(msg)
     } finally {
@@ -118,7 +124,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
             </label>
           </td>
           <td>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} aria-label="Comment" placeholder={isReply ? 'Reply. Quote with >>12345678. Lines starting with > are green.' : 'Say something.'} />
+            <textarea ref={textRef} value={text} onChange={(e) => setText(e.target.value)} aria-label="Comment" placeholder={isReply ? 'Reply. Quote with >>12345678. Lines starting with > are green.' : 'Say something.'} />
             <div className="exposure">
               {textBytes}/{TEXT_MAX_BYTES} bytes
             </div>
