@@ -187,7 +187,7 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
           {effectiveKind === 'video' && <video className="thumb" src={st.url} controls preload="metadata" />}
           {effectiveKind === 'audio' && <audio src={st.url} controls preload="metadata" />}
           {(effectiveKind === 'pdf' || effectiveKind === 'text' || effectiveKind === 'comic' || effectiveKind === 'comic-rar' || effectiveKind === 'file') && (
-            <div className="tile ready" onClick={() => setExpanded(true)} role="button" title="Open">
+            <div className="tile ready" tabIndex={0} onClick={() => setExpanded(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(true) } }} role="button" title="Open">
               {hint ? <img src={hint} alt="" style={{ filter: 'none', transform: 'none' }} /> : <span>{mimeLabel(media.mime) || 'file'} · ready</span>}
             </div>
           )}
@@ -200,6 +200,8 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
   const tile = (
     <div
       className={`tile${locked || busy ? ' frost' : ''}${busy ? ' shimmer' : ''}`}
+      tabIndex={busy ? -1 : 0}
+      onKeyDown={(e) => { if (!busy && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (locked) action.run(); else open() } }}
       onClick={locked ? action.run : busy ? undefined : open}
       style={{ cursor: busy ? 'default' : 'pointer' }}
       title={locked ? action.label : busy ? 'Loading' : 'Open'}
