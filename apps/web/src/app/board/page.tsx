@@ -44,7 +44,7 @@ function BoardInner() {
   if (!slug) return <div className="notice">No board given.</div>
   if (board.isLoading) return <div className="muted">Resolving board…</div>
   if (board.isError) return <RateLimitNotice error={board.error} />
-  if (!board.data) return <div className="notice"><h1>Unknown board</h1>Try a slug from the <Link href="/boards">board list</Link> or a gate: spec.</div>
+  if (!board.data) return <div className="notice"><h1>Unknown board</h1>Try one from the <Link href="/boards">board list</Link>, or paste a token spec.</div>
   const b = board.data
 
   const observed = Math.floor(Date.now() / 1000)
