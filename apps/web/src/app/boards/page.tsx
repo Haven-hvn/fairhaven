@@ -56,7 +56,7 @@ export default function BoardsPage() {
       <div>
         <b>Open any gate</b> <span className="muted">(no definition needed; defaults apply)</span>
         <br />
-        <input type="text" style={{ width: 420, maxWidth: '100%' }} placeholder="gate:8453:0xTOKEN…:1" value={gateSpec} onChange={(e) => setGateSpec(e.target.value)} />{' '}
+        <input type="text" style={{ width: 420, maxWidth: '100%' }} placeholder="gate:8453:0xTOKEN…:1" aria-label="Token spec to open" value={gateSpec} onChange={(e) => setGateSpec(e.target.value)} />{' '}
         <button disabled={!valid} onClick={() => router.push(`/board?b=${encodeURIComponent(gateSpec.trim())}`)}>
           Open
         </button>
