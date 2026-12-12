@@ -107,7 +107,7 @@ export function OpView({ thread, ctx, onIndex }: { thread: ThreadRecord; ctx: Po
           <span className="backlinks">
             {' '}
             {bl.map((k) => (
-              <a key={k} href={`#p${shortKey(k)}`}>{`>>${shortKey(k)}`}</a>
+              <a key={k} href={`#p${shortKey(k)}`} aria-label={`Post ${shortKey(k)}`}>{`>>${shortKey(k)}`}</a>
             ))}
           </span>
         )}
@@ -154,7 +154,7 @@ export function ReplyView({ post, ctx, pending }: { post: PostRecord; ctx: PostC
           <span className="backlinks">
             {' '}
             {bl.map((k) => (
-              <a key={k} href={`#p${shortKey(k)}`}>{`>>${shortKey(k)}`}</a>
+              <a key={k} href={`#p${shortKey(k)}`} aria-label={`Post ${shortKey(k)}`}>{`>>${shortKey(k)}`}</a>
             ))}
           </span>
         )}
