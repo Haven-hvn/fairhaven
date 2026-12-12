@@ -87,7 +87,7 @@ function BoardInner() {
       {pg.isLoading && <div className="muted">Loading index…</div>}
       {(index.error || pg.error) && <RateLimitNotice error={index.error ?? pg.error} />}
       {pg.data?.truncated && <div className="notice">Showing the most recent scan window. <button onClick={() => void loadMore()}>Load older threads</button></div>}
-      {pg.data && pg.data.items.length === 0 && pending.length === 0 && <div className="notice">Nothing here yet.</div>}
+      {pg.data && pg.data.items.length === 0 && pending.length === 0 && <div className="notice">Nothing here yet. Post the first thread above.</div>}
       {pg.data && view === 'index' && <IndexList items={pg.data.items} board={slug} ctx={{ board: slug, gate: b.ref.gate, knownKeys: [], blockToDate, hidden, showStubs, onReplyTo: (k) => router.push(`/thread?b=${encodeURIComponent(b.ref.slug)}&k=${k}`), onDeleted: refresh }} />}
       {pg.data && view === 'catalog' && <Catalog items={pg.data.items.filter((i) => !hidden.has(i.thread.key))} board={slug} />}
       <hr />
