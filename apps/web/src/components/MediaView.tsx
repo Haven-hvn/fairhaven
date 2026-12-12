@@ -94,7 +94,7 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
   const hint = media.hint ? blurhashDataUrl(media.hint) : undefined
   const busy = st.s === 'busy'
   const frostState = foreign ? 'foreign' : st.s === 'error' ? 'failed' : busy ? 'unlocking' : 'locked'
-  const action = useFrostAction(thread.gate, frostState, foreign ? `v${gate?.version}` : st.s === 'error' ? st.msg : undefined, `${env.havenDappUrl}/watch?v=${encodeURIComponent(thread.key)}`)
+  const action = useFrostAction(thread.gate, frostState, foreign ? `v${gate?.version}` : st.s === 'error' ? st.msg : undefined, env.havenDappUrl ? `${env.havenDappUrl}/watch?v=${encodeURIComponent(thread.key)}` : undefined)
   const locked = !entitled && !foreign
 
   const progress =
