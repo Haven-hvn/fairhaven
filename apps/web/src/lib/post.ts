@@ -48,13 +48,13 @@ export function writeProgressLabel(p: WriteProgress): string {
     case 'preparing':
       return 'Preparing…'
     case 'attesting':
-      return p.note ?? 'Proving membership (one signature per month)…'
+      return p.note ?? 'Proving you\'re a member (one signature a month)…'
     case 'sealing':
-      return 'Sealing (encrypting)…'
+      return 'Locking (encrypting)…'
     case 'pinning':
-      return `Pinning… ${p.uploaded && p.total ? Math.round((p.uploaded / p.total) * 100) : 0}%`
+      return `Storing… ${p.uploaded && p.total ? Math.round((p.uploaded / p.total) * 100) : 0}%`
     case 'switching':
-      return 'Switch to Arkiv in wallet…'
+      return 'Switch network in your wallet…'
     case 'signing':
       return 'Confirm in wallet…'
     case 'done':
@@ -71,15 +71,15 @@ export function pendingProgressLabel(stage: string | undefined): string {
     case 'attesting':
       return 'not posted yet — proving membership…'
     case 'sealing':
-      return 'not posted yet — sealing (encrypting)…'
+      return 'not posted yet — locking (encrypting)…'
     case 'pinning':
-      return 'not posted yet — pinning media…'
+      return 'not posted yet — storing media…'
     case 'switching':
-      return 'not posted yet — switch to Arkiv in your wallet…'
+      return 'not posted yet — switch network in your wallet…'
     case 'signing':
       return 'not posted yet — confirm in your wallet…'
     case 'done':
-      return 'confirming on Arkiv…'
+      return 'confirming it\'s shared…'
     default:
       return 'not posted yet — preparing…'
   }

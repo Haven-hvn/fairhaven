@@ -217,7 +217,7 @@ export async function ensureReceipt(wallet: WalletClientLike, gate: BoardGate, o
   const epoch = currentEpoch()
   const fields = { holder, gate, epoch, nonce: randomAttestNonce(), eip712ChainId: env.eip712ChainId, verifyingContract: env.eip712VerifyingContract }
   const typed = attestRequestTypedData(fields)
-  onProgress?.('sign once to prove membership for 30 days (no gas)…')
+  onProgress?.('sign once to prove you\'re a member (no gas)…')
   let sigHex: string
   try {
     sigHex = await signTypedDataOnChain(wallet, {
@@ -231,7 +231,7 @@ export async function ensureReceipt(wallet: WalletClientLike, gate: BoardGate, o
   }
   const sdk = await import('haven-aol')
   const signature = sdk.parseSignatureHex(sigHex)
-  onProgress?.('canister is checking your balance…')
+  onProgress?.('checking your token balance…')
   const actor = await attestActor()
   const req = attestHoldingRequest(fields, signature)
   const result = (await actor.attestHolding({

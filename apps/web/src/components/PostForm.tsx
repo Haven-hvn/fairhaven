@@ -105,7 +105,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
           <tr>
             <td>Subject</td>
             <td>
-              <input type="text" value={subject} maxLength={128} onChange={(e) => setSubject(e.target.value)} placeholder="public, ≤128 bytes" />
+              <input type="text" value={subject} maxLength={128} onChange={(e) => setSubject(e.target.value)} placeholder="Title — everyone can see this" />
               {subjBytes > SUBJECT_MAX_BYTES && <span className="error"> too long</span>}
             </td>
           </tr>
@@ -114,7 +114,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
           <td>
             Comment
             <label className="lock">
-              <input type="checkbox" checked={sealText} onChange={(e) => setSealText(e.target.checked)} /> <Lock />
+              <input type="checkbox" checked={sealText} onChange={(e) => setSealText(e.target.checked)} /> <Lock /> members only
             </label>
           </td>
           <td>
@@ -129,12 +129,12 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
             <td>
               File
               <label className="lock">
-                <input type="checkbox" checked={sealMedia} onChange={(e) => setSealMedia(e.target.checked)} /> <Lock />
+                <input type="checkbox" checked={sealMedia} onChange={(e) => setSealMedia(e.target.checked)} /> <Lock /> members only
               </label>
             </td>
             <td>
               <input type="file" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.cbz,.cbr" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              {file && <span className="muted"> {file.name} ({Math.round(file.size / 1024)} KB, pinned to Filecoin via your wallet)</span>}
+              {file && <span className="muted"> {file.name} ({Math.round(file.size / 1024)} KB, stored online when you post)</span>}
             </td>
           </tr>
         )}
@@ -143,7 +143,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
             <td>Options</td>
             <td>
               <label>
-                <input type="checkbox" checked={noBump} onChange={(e) => setNoBump(e.target.checked)} /> no bump
+                <input type="checkbox" checked={noBump} onChange={(e) => setNoBump(e.target.checked)} /> don\'t bump to top
               </label>
               {parentKey && parentKey !== root?.key && <span className="muted"> · replying to {`>>${parentKey.slice(2, 10)}`}</span>}
             </td>
