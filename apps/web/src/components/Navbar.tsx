@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { useAccount, useDisconnect } from 'wagmi'
 import { shortAddress } from '@fairhaven/board-core'
 import { useBoards } from '@/hooks/useBoard'
@@ -20,25 +22,41 @@ export function Navbar() {
   // (connection, modal, saved theme), so both render static placeholders
   // until mounted. See hooks/useMounted.
   const mounted = useMounted()
+  const pathname = usePathname()
+  // Which board is open lives in ?b=, read after mount (no useSearchParams
+  // suspense bailout in the root layout).
+  const [boardParam, setBoardParam] = useState<string | null>(null)
+  useEffect(() => {
+    setBoardParam(
+      pathname === '/board' ? new URLSearchParams(window.location.search).get('b') : null,
+    )
+  }, [pathname])
 
   return (
     <div className="nav">
       <span>
-        [<Link href="/">all</Link>]
+        [<Link href="/" aria-current={pathname === '/' ? 'page' : undefined}>all</Link>]
       </span>
       <span>
-        [<Link href="/boards">boards</Link>]
+        [<Link href="/boards" aria-current={pathname === '/boards' ? 'page' : undefined}>boards</Link>]
       </span>
       {(boards.data ?? []).slice(0, 8).map((b) => (
         <span key={b.key}>
-          [<Link href={`/board?b=${encodeURIComponent(b.board)}`}>{b.board}</Link>]
+          [
+          <Link
+            href={`/board?b=${encodeURIComponent(b.board)}`}
+            aria-current={boardParam === b.board ? 'page' : undefined}
+          >
+            {b.board}
+          </Link>
+          ]
         </span>
       ))}
       <span>
-        [<Link href="/new">new</Link>]
+        [<Link href="/new" aria-current={pathname === '/new' ? 'page' : undefined}>new</Link>]
       </span>
       <span>
-        [<Link href="/filters">filters</Link>]
+        [<Link href="/filters" aria-current={pathname === '/filters' ? 'page' : undefined}>filters</Link>]
       </span>
       <span className="spacer" />
       <span>
@@ -46,6 +64,8 @@ export function Navbar() {
         {mounted ? (
           <a
             href="#"
+            aria-label={`Switch to the ${theme === 'daybreak' ? 'parchment' : 'daybreak'} theme`}
+            title={`Switch to the ${theme === 'daybreak' ? 'parchment' : 'daybreak'} theme`}
             onClick={(e) => {
               e.preventDefault()
               setTheme(theme === 'daybreak' ? 'parchment' : 'daybreak')
