@@ -21,9 +21,10 @@ export function sniffMime(b: Uint8Array): string | undefined {
   // MP3 ID3v2
   if (ascii(b, 0, 'ID3')) return 'audio/mpeg'
   // MP3 raw frame sync: FF, next byte & E0 == E0, valid version+layer bits
-  if (b.length >= 2 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0) {
-    const version = (b[1] >> 3) & 0x03 // 01 = reserved
-    const layer = (b[1] >> 1) & 0x03 // 00 = reserved
+  const b1 = b[1] ?? 0
+  if (b.length >= 2 && b[0] === 0xff && (b1 & 0xe0) === 0xe0) {
+    const version = (b1 >> 3) & 0x03 // 01 = reserved
+    const layer = (b1 >> 1) & 0x03 // 00 = reserved
     if (version !== 1 && layer !== 0) return 'audio/mpeg'
   }
   // WAV
@@ -34,7 +35,7 @@ export function sniffMime(b: Uint8Array): string | undefined {
   if (ascii(b, 0, 'fLaC')) return 'audio/flac'
   // MP4/M4A/MOV: ftyp at offset 4, major brand at 8 distinguishes audio/video
   if (ascii(b, 4, 'ftyp') && b.length >= 12) {
-    const brand = String.fromCharCode(b[8], b[9], b[10], b[11])
+    const brand = String.fromCharCode(b[8] ?? 0, b[9] ?? 0, b[10] ?? 0, b[11] ?? 0)
     if (brand === 'M4A ' || brand === 'M4B ' || brand === 'M4P ' || brand === 'mp41' || brand === 'mp42') return 'audio/mp4'
     if (brand === 'qt  ') return 'video/quicktime'
     return 'video/mp4'
