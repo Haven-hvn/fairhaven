@@ -360,7 +360,7 @@ describe('dsh-board runtime', () => {
     expect(f1.communities).toEqual([`gate:1:${OTHER}:1`])
     const idx1 = await rt.index('conf.back')
     expect(idx1.threads.map((t) => t.subject)).toEqual([])
-    expect(idx1.hidden.map((h) => h.reason)).toContain('holder of 0x999999… on chain 1 muted')
+    expect(idx1.hidden.map((h) => h.reason)).toContain('you hid this token\'s holders')
     // Order is unchanged underneath: unmuting restores the exact same key sequence.
     await rt.unmute({ gate: `gate:1:${OTHER}:1` })
     expect((await rt.index('conf.back')).threads.map((t) => t.key)).toEqual(idxBeforeMute.threads.map((t) => t.key))
