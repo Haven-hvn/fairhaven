@@ -76,7 +76,7 @@ function FeedInner() {
             <div className="meta">
               <span className="subject">{p.subject}</span> <span className="time">{pendingProgressLabel(p.stage)}</span>
             </div>
-            <div className="body">{p.sealedText ? <><Lock /> (sealed)</> : p.text}</div>
+            <div className="body">{p.sealedText ? <><Lock /> (locked)</> : p.text}</div>
           </div>
         </div>
       ))}

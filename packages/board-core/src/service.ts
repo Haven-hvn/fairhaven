@@ -54,7 +54,7 @@ export class RateLimitError extends Error {
   readonly retryAfterS?: number
   readonly quotaUsedPercent?: number
   readonly resetsAt?: number
-  constructor(message = 'Arkiv rate limit reached (anonymous tier)', opts: { retryAfterS?: number; quotaUsedPercent?: number; resetsAt?: number } = {}) {
+  constructor(message = 'The file shelf is busy right now', opts: { retryAfterS?: number; quotaUsedPercent?: number; resetsAt?: number } = {}) {
     super(message)
     this.name = 'RateLimitError'
     if (opts.retryAfterS !== undefined) this.retryAfterS = opts.retryAfterS

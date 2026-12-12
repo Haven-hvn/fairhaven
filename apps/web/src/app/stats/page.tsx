@@ -97,7 +97,7 @@ function BoardSection({ b, s }: { b: ResolvedBoard; s: BoardStats }) {
           <Row k="Live replies" v={`${s.replies} · median ${s.repliesPerThread.median} per thread, max ${s.repliesPerThread.max}, ${s.repliesPerThread.silent} threads with none`} />
           <Row k="Distinct posters" v={String(s.posters)} />
           <Row k="Activity" v={`${s.last24h} posts in 24 h · ${s.last7d} in 7 d`} />
-          <Row k="Sealed" v={`${pct(s.sealedTextShare)} of posts have members-only text · ${s.threadsWithMedia ? pct(s.sealedMediaShare) : '—'} of media is members-only`} />
+          <Row k="Locked posts" v={`${pct(s.sealedTextShare)} of posts have members-only text · ${s.threadsWithMedia ? pct(s.sealedMediaShare) : '—'} of media is members-only`} />
           <Row k="Media" v={s.mediaMix.length ? s.mediaMix.map((m) => `${m.mime} ×${m.count}`).join(', ') : 'none'} />
           <Row k="Expiry" v={`${s.expiringSoon} threads expire within 24 h · oldest live thread ${s.oldestThreadAgeS ? ago(s.oldestThreadAgeS) : '—'} · lifetimes ${Math.round(b.threadTtlS / 86400)} d / ${Math.round(b.postTtlS / 86400)} d`} />
           <Row k="Ordering" v={`bump limit ${b.bumpLimit} · ${b.pageSize} per page`} />
@@ -136,7 +136,7 @@ function YouSection({ b, m }: { b: ResolvedBoard; m: MyStats | undefined }) {
         <Row k="You" v={`${m.address.slice(0, 6)}…${m.address.slice(-4)}`} />
         <Row k="Membership" v={me.data ? `${me.data.member ? 'member' : 'not a member'} · balance ${me.data.balance.toString()}` : '…'} />
         <Row k="Unlock" v={unlocked ? `epoch ${epoch} unlocked until ${new Date(epochEndUnix(epoch) * 1000).toLocaleDateString()}` : `epoch ${currentEpoch()} not unlocked on this device`} />
-        <Row k="Your posts" v={`${m.threads} threads · ${m.replies} replies (${m.noBumpReplies} no-bump) · ${pct(m.sealedTextShare)} sealed`} />
+        <Row k="Your posts" v={`${m.threads} threads · ${m.replies} replies (${m.noBumpReplies} without bumping) · ${pct(m.sealedTextShare)} locked`} />
         <Row k="Replies received" v={`${m.repliesReceived} from others, across ${m.threadsWithOthersReplies} of your threads`} />
         <Row k="First / last post" v={m.firstPostUnix ? `${new Date(m.firstPostUnix * 1000).toLocaleString()} / ${new Date((m.lastPostUnix ?? m.firstPostUnix) * 1000).toLocaleString()}` : '—'} />
       </tbody>

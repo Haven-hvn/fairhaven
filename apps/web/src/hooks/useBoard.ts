@@ -398,7 +398,7 @@ export function useOpenText(rec: ThreadRecord | PostRecord | undefined, gate: Bo
         return
       }
       if (g.version !== 3 || g.epoch === undefined) {
-        setSt({ state: 'foreign', reason: `sealed with protocol v${g.version}` })
+        setSt({ state: 'foreign', reason: `locked with an older lock format` })
         return
       }
       if (!gate || !hasUnlocked(g.gate, g.epoch)) {

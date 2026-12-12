@@ -235,12 +235,12 @@ function randomNonce(): bigint {
 
 function gateErrorMessage(err: unknown): string {
   if (typeof err !== 'object' || err === null) return 'canister rejected the unlock'
-  if ('InsufficientBalance' in err) return 'this wallet does not hold the gate token at this epoch'
-  if ('InvalidEpoch' in err) return 'epoch not open for unlock yet — try again shortly'
+  if ('InsufficientBalance' in err) return 'this wallet does not hold enough of the token yet'
+  if ('InvalidEpoch' in err) return 'this month\'s unlock is not open yet — try again shortly'
   if ('NonceAlreadyUsed' in err) return 'nonce collision — try again'
   if ('InvalidSignature' in err) return `invalid signature: ${String((err as Record<string, unknown>).InvalidSignature)}`
   if ('EvmRpcError' in err) return `gate RPC error: ${String((err as Record<string, unknown>).EvmRpcError)}`
-  if ('VetKDError' in err) return `key error: ${String((err as Record<string, unknown>).VetKDError)}`
+  if ('VetKDError' in err) return `unlock key problem: ${String((err as Record<string, unknown>).VetKDError)}`
   return 'canister rejected the unlock'
 }
 
@@ -261,7 +261,7 @@ export async function unlock(wallet: WalletClientLike, gate: BoardGate, epoch: n
   const bridge = sdk.getHavenOsBridge()
   if (bridge?.connectedToHost) {
     try {
-      onProgress?.('Unlocking via Haven OS keyring…')
+      onProgress?.('Unlocking with your saved key…')
       const res = await bridge.unlockGate({
         chainVariant: gate.chain,
         tokenAddress: gate.tokenAddress,
@@ -302,7 +302,7 @@ export async function unlock(wallet: WalletClientLike, gate: BoardGate, epoch: n
     throw new Error(`signature rejected: ${e instanceof Error ? e.message : String(e)}`)
   }
   const signature = sdk.parseSignatureHex(signatureHex)
-  onProgress?.('Requesting epoch key…')
+  onProgress?.('Asking for the unlock key…')
   const actor = await v3Actor()
   const raw = await actor.requestDecryptionKeyV3({
     chain: { [gate.chain]: null },
@@ -330,23 +330,23 @@ export async function unlock(wallet: WalletClientLike, gate: BoardGate, epoch: n
  */
 export async function aesKeyForGate(gateJson: string): Promise<Uint8Array> {
   const g = parseGateJson(gateJson)
-  if (!g) throw new Error('unreadable gate')
-  if (g.version !== 3 || g.epoch === undefined) throw new Error(`sealed with protocol v${g.version}`)
+  if (!g) throw new Error('could not read the lock information')
+  if (g.version !== 3 || g.epoch === undefined) throw new Error('locked with an older lock format')
   const vetKey = vetKeys.get(cacheKey(g.gate, g.epoch))
-  if (!vetKey) throw new Error('epoch key not unlocked on this device')
+  if (!vetKey) throw new Error('not unlocked on this device yet')
   const sdk = await import('haven-aol')
   return sdk.ibeDecryptAesKey((JSON.parse(gateJson) as { encryptedAesKey: string }).encryptedAesKey, vetKey)
 }
 
 /** Open a sealed-text field of a board payload. Throws when locked or foreign. */
 export async function openSealedText(payload: BoardPayload): Promise<string> {
-  if (!('sealed' in payload.text)) throw new Error('text is not sealed')
-  if (!payload.gate) throw new Error('sealed text without a gate')
+  if (!('sealed' in payload.text)) throw new Error('text is not locked')
+  if (!payload.gate) throw new Error('locked text without a folder')
   const g = parseGateJson(payload.gate)
-  if (!g) throw new Error('unreadable gate')
-  if (g.version !== 3 || g.epoch === undefined) throw new Error(`sealed with protocol v${g.version}`)
+  if (!g) throw new Error('could not read the lock information')
+  if (g.version !== 3 || g.epoch === undefined) throw new Error('locked with an older lock format')
   const vetKey = vetKeys.get(cacheKey(g.gate, g.epoch))
-  if (!vetKey) throw new Error('epoch key not unlocked on this device')
+  if (!vetKey) throw new Error('not unlocked on this device yet')
   const sdk = await import('haven-aol')
   const aesKey = sdk.ibeDecryptAesKey(JSON.parse(payload.gate).encryptedAesKey as string, vetKey)
   return decodeTextPlain(await openAny(fromBase64(payload.text.sealed), aesKey))

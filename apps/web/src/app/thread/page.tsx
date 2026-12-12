@@ -59,10 +59,10 @@ function ThreadInner() {
   const keys = [t.root.key, ...t.replies.map((r) => r.key)]
   const bl = backlinks([{ key: t.root.key }, ...t.replies.map((r) => ({ key: r.key, ...(r.parentRef ? { parentRef: r.parentRef } : {}), ...(r.payload && 'clear' in r.payload.text ? { text: r.payload.text.clear } : {}) }))])
   const previewFor = (k: string): QuoteTarget | undefined => {
-    if (k === t.root.key) return { key: k, owner: shortAddress(t.root.owner), preview: t.root.payload && 'clear' in t.root.payload.text ? t.root.payload.text.clear.slice(0, 200) : `${t.root.subject} · (sealed)` }
+    if (k === t.root.key) return { key: k, owner: shortAddress(t.root.owner), preview: t.root.payload && 'clear' in t.root.payload.text ? t.root.payload.text.clear.slice(0, 200) : `${t.root.subject} · (locked)` }
     const r = t.replies.find((x) => x.key === k)
     if (!r) return undefined
-    return { key: k, owner: shortAddress(r.owner), preview: r.payload && 'clear' in r.payload.text ? r.payload.text.clear.slice(0, 200) : '(sealed)' }
+    return { key: k, owner: shortAddress(r.owner), preview: r.payload && 'clear' in r.payload.text ? r.payload.text.clear.slice(0, 200) : '(locked)' }
   }
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['thread'] })
@@ -101,7 +101,7 @@ function ThreadInner() {
               <div className="meta">
                 <span className="name">you</span> <span className="time">{pendingProgressLabel(p.stage)}</span>
               </div>
-              <div className="body">{p.sealedText ? <><Lock /> (sealed)</> : p.text}</div>
+              <div className="body">{p.sealedText ? <><Lock /> (locked)</> : p.text}</div>
             </div>
           </div>
         ))}

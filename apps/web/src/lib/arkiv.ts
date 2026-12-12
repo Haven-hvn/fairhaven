@@ -42,7 +42,7 @@ function release(): void {
 
 function rateLimited(): RateLimitError | undefined {
   const now = Date.now()
-  if (now < cooldownUntil) return new RateLimitError('Arkiv rate limit reached (anonymous tier)', { retryAfterS: Math.ceil((cooldownUntil - now) / 1000), resetsAt: cooldownUntil, ...(lastQuotaPercent !== undefined ? { quotaUsedPercent: lastQuotaPercent } : {}) })
+  if (now < cooldownUntil) return new RateLimitError('The file shelf is busy right now', { retryAfterS: Math.ceil((cooldownUntil - now) / 1000), resetsAt: cooldownUntil, ...(lastQuotaPercent !== undefined ? { quotaUsedPercent: lastQuotaPercent } : {}) })
   return undefined
 }
 
@@ -79,7 +79,7 @@ const budgetingFetch: typeof fetch = async (input, init) => {
   try { noteResponse(res.status, res.headers) } catch { /* headers are best-effort */ }
   if (res.status === 429) {
     const waitS = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000))
-    throw new RateLimitError('Arkiv rate limit reached (anonymous tier)', { retryAfterS: waitS || 60, resetsAt: cooldownUntil || Date.now() + 60_000, ...(lastQuotaPercent !== undefined ? { quotaUsedPercent: lastQuotaPercent } : {}) })
+    throw new RateLimitError('The file shelf is busy right now', { retryAfterS: waitS || 60, resetsAt: cooldownUntil || Date.now() + 60_000, ...(lastQuotaPercent !== undefined ? { quotaUsedPercent: lastQuotaPercent } : {}) })
   }
   return res
 }
@@ -98,11 +98,11 @@ async function budgeted<T>(key: string, fn: () => Promise<T>): Promise<T> {
     } catch (e) {
       if (isRateLimitError(e)) {
         if (e instanceof RateLimitError && e.resetsAt) cooldownUntil = Math.max(cooldownUntil, e.resetsAt)
-        throw e instanceof RateLimitError ? e : new RateLimitError('Arkiv rate limit reached (anonymous tier)', { retryAfterS: 60, resetsAt: Date.now() + 60_000 })
+        throw e instanceof RateLimitError ? e : new RateLimitError('The file shelf is busy right now', { retryAfterS: 60, resetsAt: Date.now() + 60_000 })
       }
       // viem may surface the 429 as a generic HTTP error after our fetch throw is wrapped.
       const msg = e instanceof Error ? e.message : String(e)
-      if (/\b429\b|ANON_COST_LIMITED/.test(msg)) throw new RateLimitError('Arkiv rate limit reached (anonymous tier)', { retryAfterS: Math.max(1, Math.ceil((cooldownUntil - Date.now()) / 1000)) || 60, resetsAt: cooldownUntil || Date.now() + 60_000 })
+      if (/\b429\b|ANON_COST_LIMITED/.test(msg)) throw new RateLimitError('The file shelf is busy right now', { retryAfterS: Math.max(1, Math.ceil((cooldownUntil - Date.now()) / 1000)) || 60, resetsAt: cooldownUntil || Date.now() + 60_000 })
       throw e
     } finally {
       release()
