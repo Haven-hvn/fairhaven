@@ -1,10 +1,9 @@
-# Fairhaven
+# Imageboard
 
-A gated, pseudonymous, ephemeral message board on the Haven protocol stack. A board is a
-Haven gate (token, chain, threshold). Members read and write; everyone else sees the
-public skeleton of the conversation with sealed parts frosted. Anything other Haven apps
-publish under the gate (haven-cli uploads, haven-dapp drops, agent pins) shows up as a
-thread, and Fairhaven adds the replies. The board forgets on a schedule Arkiv enforces.
+**Imageboard** — a fast scrolling board for shared pictures and posts. A board can be open
+to everyone or members-only (locked by a token); members read and write, everyone else sees
+the public skeleton of the conversation with locked parts frosted. Anything the other apps
+publish under the same gate shows up as a thread, and Imageboard adds the replies.
 
 No server, no relayer, no database. Posting is an Arkiv transaction from the poster's own
 wallet. Reads are Arkiv queries, verified offline: every post carries its author's Haven-AOL
