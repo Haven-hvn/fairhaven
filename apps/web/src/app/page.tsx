@@ -48,7 +48,7 @@ function FeedInner() {
   return (
     <div>
       <h1 className="subject" style={{ margin: '8px 0 2px', textAlign: 'center' }}>
-        Fairhaven
+        Imageboard
       </h1>
       <div className="muted" style={{ textAlign: 'center', marginBottom: 6 }}>
         Every board at once. Hold a board's token to open its locked threads; <Link href="/boards">boards</Link> · <Link href="/new">new board</Link>

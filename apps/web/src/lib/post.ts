@@ -225,7 +225,7 @@ async function pinMedia(bytes: Uint8Array, onProgress?: ProgressFn, fileName?: s
   const { privateKeyToAccount, generatePrivateKey } = await import('viem/accounts')
   const { osReportTransfer } = await import('./os-media-cache')
   const transferId = `fh-ul-${Date.now().toString(36)}`
-  const label = fileName || 'Fairhaven attachment'
+  const label = fileName || 'your file'
   // Reads/uploads bootstrap off a throwaway key (haven-dapp pattern); the
   // commit is paid from the wallet's Filecoin arrangements.
   const synapse = Synapse.create({ account: privateKeyToAccount(generatePrivateKey()), source: 'fairhaven-web', withCDN: env.synapseEnableCdn })
@@ -234,8 +234,8 @@ async function pinMedia(bytes: Uint8Array, onProgress?: ProgressFn, fileName?: s
     id: transferId,
     direction: 'upload',
     label,
-    from: 'Fairhaven',
-    to: 'Filecoin Synapse',
+    from: 'Imageboard',
+    to: 'Online storage',
     loaded: 0,
     total: bytes.length,
     status: 'active',
@@ -250,8 +250,8 @@ async function pinMedia(bytes: Uint8Array, onProgress?: ProgressFn, fileName?: s
           id: transferId,
           direction: 'upload',
           label,
-          from: 'Fairhaven',
-          to: 'Filecoin Synapse',
+          from: 'Imageboard',
+          to: 'Online storage',
           loaded,
           total: bytes.length,
           status: 'active',
@@ -262,12 +262,12 @@ async function pinMedia(bytes: Uint8Array, onProgress?: ProgressFn, fileName?: s
           id: transferId,
           direction: 'upload',
           label,
-          from: 'Fairhaven',
-          to: 'Filecoin Synapse',
+          from: 'Imageboard',
+          to: 'Online storage',
           loaded: bytes.length,
           total: bytes.length,
           status: 'active',
-          detail: 'Replicating to secondary Filecoin provider…',
+          detail: 'Saving a backup copy…',
         })
       },
       onPiecesAdded: () => {
@@ -275,12 +275,12 @@ async function pinMedia(bytes: Uint8Array, onProgress?: ProgressFn, fileName?: s
           id: transferId,
           direction: 'upload',
           label,
-          from: 'Fairhaven',
-          to: 'Filecoin Synapse',
+          from: 'Imageboard',
+          to: 'Online storage',
           loaded: bytes.length,
           total: bytes.length,
           status: 'active',
-          detail: 'Committing piece on-chain…',
+          detail: 'Finishing…',
         })
       },
       onPiecesConfirmed: () => {
@@ -288,12 +288,12 @@ async function pinMedia(bytes: Uint8Array, onProgress?: ProgressFn, fileName?: s
           id: transferId,
           direction: 'upload',
           label,
-          from: 'Fairhaven',
-          to: 'Filecoin Synapse',
+          from: 'Imageboard',
+          to: 'Online storage',
           loaded: bytes.length,
           total: bytes.length,
           status: 'active',
-          detail: 'Confirmed on Filecoin!',
+          detail: 'Stored online ✓',
         })
       },
     } as never)
@@ -302,8 +302,8 @@ async function pinMedia(bytes: Uint8Array, onProgress?: ProgressFn, fileName?: s
       id: transferId,
       direction: 'upload',
       label,
-      from: 'Fairhaven',
-      to: 'Filecoin Synapse',
+      from: 'Imageboard',
+      to: 'Online storage',
       loaded: bytes.length,
       total: bytes.length,
       status: 'done',

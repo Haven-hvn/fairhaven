@@ -58,7 +58,7 @@ async function fetchClearBytes(media: MediaField, signal: AbortSignal, onPhase: 
     id: transferId,
     direction: 'download',
     label,
-    from: 'IPFS Gateway',
+    from: 'Online storage',
     to: 'Imageboard (this device)',
     loaded: 0,
     ...(media.size ? { total: media.size } : {}),
@@ -74,7 +74,7 @@ async function fetchClearBytes(media: MediaField, signal: AbortSignal, onPhase: 
           id: transferId,
           direction: 'download',
           label,
-          from: 'IPFS Gateway',
+          from: 'Online storage',
           to: 'Imageboard (this device)',
           loaded: received,
           ...(total ?? media.size ? { total: total ?? media.size } : {}),
@@ -86,7 +86,7 @@ async function fetchClearBytes(media: MediaField, signal: AbortSignal, onPhase: 
       id: transferId,
       direction: 'download',
       label,
-      from: 'IPFS Gateway',
+      from: 'Online storage',
       to: 'Imageboard (this device)',
       loaded: bytes.length,
       total: bytes.length,
@@ -99,7 +99,7 @@ async function fetchClearBytes(media: MediaField, signal: AbortSignal, onPhase: 
       direction: 'download',
       label,
       status: e instanceof DOMException && e.name === 'AbortError' ? 'cancelled' : 'error',
-      ...(e instanceof Error ? { detail: e.message } : {}),
+      detail: 'Download failed — try again',
     })
     throw e
   }
@@ -115,7 +115,7 @@ async function fetchSealedBytes(media: MediaField, thread: ThreadRecord, signal:
     id: transferId,
     direction: 'download',
     label,
-    from: 'Filecoin Synapse',
+    from: 'Online storage',
     to: 'Imageboard (this device)',
     loaded: 0,
     ...(media.size ? { total: media.size } : {}),
@@ -137,7 +137,7 @@ async function fetchSealedBytes(media: MediaField, thread: ThreadRecord, signal:
           id: transferId,
           direction: 'download',
           label,
-          from: 'Filecoin Synapse',
+          from: 'Online storage',
           to: 'Imageboard (this device)',
           loaded: received,
           ...(media.size ?? total ? { total: media.size ?? total } : {}),
@@ -150,7 +150,7 @@ async function fetchSealedBytes(media: MediaField, thread: ThreadRecord, signal:
       id: transferId,
       direction: 'download',
       label,
-      from: 'Filecoin Synapse',
+      from: 'Online storage',
       to: 'Imageboard (this device)',
       loaded: bytes.length,
       total: media.size ?? bytes.length,
@@ -163,7 +163,7 @@ async function fetchSealedBytes(media: MediaField, thread: ThreadRecord, signal:
       direction: 'download',
       label,
       status: e instanceof DOMException && e.name === 'AbortError' ? 'cancelled' : 'error',
-      ...(e instanceof Error ? { detail: e.message } : {}),
+      detail: 'Download failed — try again',
     })
     throw e
   }
