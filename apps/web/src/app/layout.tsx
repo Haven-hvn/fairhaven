@@ -15,7 +15,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" data-theme="daybreak" suppressHydrationWarning>
       <body>
         <Providers>
-          <div className="container">
+          <a className="skip-link" href="#content">
+            Skip to posts
+          </a>
+          <div className="container" id="content" tabIndex={-1}>
             <Navbar />
             {children}
           </div>

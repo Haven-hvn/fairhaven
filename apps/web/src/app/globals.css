@@ -514,3 +514,16 @@ video.thumb {
   outline: 2px solid var(--link);
   outline-offset: 1px;
 }
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 999;
+  background: var(--link);
+  color: #fff;
+  padding: 8px 12px;
+}
+.skip-link:focus {
+  left: 0;
+}
