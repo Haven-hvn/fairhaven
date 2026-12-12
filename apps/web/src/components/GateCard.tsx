@@ -26,7 +26,7 @@ export function GateCard({ board }: { board: ResolvedBoard }) {
   if (!mounted) {
     copy = (
       <>
-        Members hold the gate token on {CHAIN_LABEL[gate.chain]}.
+        Members hold this board's token on {CHAIN_LABEL[gate.chain]}.
         <small>Anyone can read what members chose to make public.</small>
       </>
     )

@@ -17,9 +17,9 @@ export function RateLimitNotice({ error }: { error: unknown }) {
     <div className="notice" role="alert">
       <h1>Rate limited</h1>
       <p>
-        Arkiv&apos;s anonymous tier is shared per IP and is exhausted for now.
+        Too many lookups from this network right now — the free tier is shared.
         {secs !== undefined ? <> It resets in {secs}s{resetsAt ? ` (${new Date(resetsAt).toLocaleTimeString()})` : ''}.</> : ' Try again shortly.'}
-        {error.quotaUsedPercent !== undefined ? <> Quota used: {Math.round(error.quotaUsedPercent)}%.</> : null}
+        {error.quotaUsedPercent !== undefined ? <> Usage: {Math.round(error.quotaUsedPercent)}%.</> : null}
       </p>
     </div>
   )

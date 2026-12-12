@@ -51,7 +51,7 @@ function FeedInner() {
         Fairhaven
       </h1>
       <div className="muted" style={{ textAlign: 'center', marginBottom: 6 }}>
-        Every board at once. Hold a gate token to open its threads; <Link href="/boards">boards</Link> · <Link href="/new">new board</Link>
+        Every board at once. Hold a board's token to open its locked threads; <Link href="/boards">boards</Link> · <Link href="/new">new board</Link>
       </div>
       <hr />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -65,7 +65,7 @@ function FeedInner() {
         </a>
         {pg.data && (
           <span className="muted">
-            {pg.data.total} threads across {boards.size} {boards.size === 1 ? 'gate' : 'gates'}
+            {pg.data.total} threads across {boards.size} {boards.size === 1 ? 'board' : 'boards'}
           </span>
         )}
       </div>

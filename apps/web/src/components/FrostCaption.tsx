@@ -41,7 +41,7 @@ export function useFrostAction(gate: BoardGate, state: 'locked' | 'unlocking' | 
     return { label: 'Members only', verb: '', run: () => undefined }
   }
   if (state === 'foreign') {
-    return { label: `Sealed by another Haven app (${reason ?? 'other protocol version'})`, verb: 'open in haven-dapp', run: () => window.open(foreignHref ?? env.havenDappUrl, '_blank', 'noreferrer') }
+    return { label: `Locked by another app (${reason ?? 'built for a newer version'})`, verb: 'open source app', run: () => window.open(foreignHref ?? env.havenDappUrl, '_blank', 'noreferrer') }
   }
   if (state === 'failed') {
     return { label: `Could not open: ${reason ?? 'unknown error'}`, verb: 'retry', run: () => unlock() }

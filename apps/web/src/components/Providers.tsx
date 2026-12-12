@@ -39,7 +39,7 @@ function HavenOsBridgeSync() {
           const connector = injected({
             target: () => ({
               id: 'haven-os-bridge',
-              name: 'Haven OS Shared Wallet',
+              name: 'Desktop Wallet',
               provider: bridge.provider as never,
             }),
           })

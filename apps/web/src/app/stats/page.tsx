@@ -68,7 +68,7 @@ function StatsInner() {
       <div className="nav" style={{ borderBottom: 0 }}>
         [<Link href={`/board?b=${encodeURIComponent(b.ref.slug)}`}>Return</Link>]
         <span className="spacer" />
-        <span className="time">write-side facts only; Haven records no reads</span>
+        <span className="time">counts only what&apos;s posted — reading leaves no trace</span>
       </div>
       <h1 className="subject" style={{ margin: '8px 0 2px', textAlign: 'center' }}>
         /{b.ref.slug}/ – statistics
@@ -93,7 +93,7 @@ function BoardSection({ b, s }: { b: ResolvedBoard; s: BoardStats }) {
       <table className="boards" style={{ margin: '8px auto' }}>
         <tbody>
           <Row k="Gate" v={`≥ ${b.ref.gate.threshold.toString()} of ${b.ref.gate.tokenAddress.slice(0, 10)}… on ${CHAIN_LABEL[b.ref.gate.chain]}`} />
-          <Row k="Live threads" v={`${s.threads} (${s.havenRoots} published by other Haven apps) · capacity ${b.capacity}`} />
+          <Row k="Live threads" v={`${s.threads} (${s.havenRoots} published by other apps on this desktop) · capacity ${b.capacity}`} />
           <Row k="Live replies" v={`${s.replies} · median ${s.repliesPerThread.median} per thread, max ${s.repliesPerThread.max}, ${s.repliesPerThread.silent} threads with none`} />
           <Row k="Distinct posters" v={String(s.posters)} />
           <Row k="Activity" v={`${s.last24h} posts in 24 h · ${s.last7d} in 7 d`} />

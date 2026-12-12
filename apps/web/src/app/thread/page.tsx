@@ -109,7 +109,7 @@ function ThreadInner() {
       <hr />
       <PostForm board={b} root={t.root} {...(currentBlock !== undefined ? { currentBlock } : {})} quote={quote} onQuoteConsumed={() => setQuote(null)} onPosted={refresh} />
       <div className="muted" style={{ textAlign: 'center', marginTop: 12 }}>
-        {t.replies.length} {t.replies.length === 1 ? 'reply' : 'replies'} · root {t.root.source === 'haven' ? `published by another Haven app (${t.root.grp})` : 'posted here'}
+        {t.replies.length} {t.replies.length === 1 ? 'reply' : 'replies'} · root {t.root.source === 'haven' ? `published by another app on this desktop (${t.root.grp})` : 'posted here'}
       </div>
     </div>
   )

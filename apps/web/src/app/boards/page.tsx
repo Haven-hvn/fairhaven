@@ -19,18 +19,18 @@ export default function BoardsPage() {
         Boards
       </h1>
       <p className="muted" style={{ margin: '0 0 8px' }}>
-        A board is a Haven gate. Hold the token, read and post everything; otherwise see what members made public. Anything other Haven apps publish under a gate shows up as a thread. The <Link href="/">front page</Link> is every board at once.
+        A board is built around a token. Hold it to read and post everything; otherwise you see what members made public. Anything published under that token anywhere on this desktop shows up here as a thread. The <Link href="/">front page</Link> is every board at once.
       </p>
-      {boards.isLoading && <div className="muted">Loading from Arkiv…</div>}
+      {boards.isLoading && <div className="muted">Loading boards…</div>}
       {boards.error && <RateLimitNotice error={boards.error} />}
-      {boards.data && boards.data.length === 0 && <div className="muted">No board definitions yet. Open a gate below or define one.</div>}
+      {boards.data && boards.data.length === 0 && <div className="muted">No boards yet. Open a token below or start a new board.</div>}
       {boards.data && boards.data.length > 0 && (
         <table className="boards">
           <thead>
             <tr>
               <th>Board</th>
               <th>Title</th>
-              <th>Gate</th>
+              <th>Token</th>
               <th>Threads/page</th>
               <th>Bump limit</th>
             </tr>

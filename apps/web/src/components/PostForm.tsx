@@ -157,7 +157,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
               {progress ? writeProgressLabel(progress) : isReply ? 'Reply' : 'Post'}
             </button>
             {!isConnected && <span className="muted"> connect a wallet to post</span>}
-            {isConnected && me.data && !me.data.member && <span className="muted"> you do not hold the gate token</span>}
+            {isConnected && me.data && !me.data.member && <span className="muted"> you don't hold this board's token yet</span>}
             {error && <div className="error">{error}</div>}
           </td>
         </tr>

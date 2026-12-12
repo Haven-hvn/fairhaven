@@ -76,7 +76,7 @@ export default function NewBoardPage() {
         Define a board
       </h1>
       <p className="muted" style={{ margin: '0 0 8px' }}>
-        A board already exists for every gate. A definition names it, sets its ordering constants and defaults, and gives it a lifetime. You must hold the gate token. One Arkiv transaction from your wallet.
+        Every token already has a board — this just names it and sets how long it lasts. You must hold the token. One wallet transaction.
       </p>
       <table className="form">
         <tbody>
@@ -100,7 +100,7 @@ export default function NewBoardPage() {
             </td>
           </tr>
           <tr>
-            <td>Gate</td>
+            <td>Token</td>
             <td>
               <select value={chain} onChange={(e) => setChain(e.target.value as ChainVariant)}>
                 {CHAIN_VARIANTS.map((c) => (
@@ -109,10 +109,10 @@ export default function NewBoardPage() {
                   </option>
                 ))}
               </select>{' '}
-              <input type="text" value={token} onChange={(e) => setToken(e.target.value.trim())} placeholder="0x token (ERC-20 or ERC-721)" style={{ width: 'min(340px, calc(100vw - 260px))' }} /> ≥{' '}
+              <input type="text" value={token} onChange={(e) => setToken(e.target.value.trim())} placeholder="Token address (0x…)" style={{ width: 'min(340px, calc(100vw - 260px))' }} /> ≥{' '}
               <input type="text" value={threshold} onChange={(e) => setThreshold(e.target.value.trim())} style={{ width: 80 }} />
               <div className="exposure">
-                Raw <b>balanceOf</b> units. For an 18-decimal ERC-20 “1 token” is 1000000000000000000; thresholds are written as u256, so 18-decimal amounts are fine.
+                Smallest units of the token (for most tokens, “1 token” = 1000000000000000000).
                 {gate && address && holds.data !== undefined && <> You hold <b>{holds.data.toString()}</b>.</>}
               </div>
             </td>
@@ -141,7 +141,7 @@ export default function NewBoardPage() {
             <td>
               threads <input type="text" value={threadDays} onChange={(e) => setThreadDays(e.target.value)} style={{ width: 50 }} /> d · replies <input type="text" value={postDays} onChange={(e) => setPostDays(e.target.value)} style={{ width: 50 }} /> d · board{' '}
               <input type="text" value={boardDays} onChange={(e) => setBoardDays(e.target.value)} style={{ width: 50 }} /> d
-              <div className="exposure">Enforced by Arkiv BTL. The board disappears with its definition.</div>
+              <div className="exposure">The board lasts as long as you set here, then disappears.</div>
             </td>
           </tr>
           <tr>
@@ -151,7 +151,7 @@ export default function NewBoardPage() {
                 {progress ? writeProgressLabel(progress) : busy ? 'Preparing…' : 'Create board'}
               </button>
               {!isConnected && <span className="muted"> connect a wallet</span>}
-              {gate && holds.data !== undefined && holds.data < gate.threshold && <span className="muted"> you do not hold the gate token</span>}
+              {gate && holds.data !== undefined && holds.data < gate.threshold && <span className="muted"> you don't hold this token yet</span>}
               {error && <div className="error">{error}</div>}
             </td>
           </tr>

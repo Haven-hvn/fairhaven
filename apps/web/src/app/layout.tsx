@@ -5,8 +5,8 @@ import { Providers } from '@/components/Providers'
 import { Navbar } from '@/components/Navbar'
 
 export const metadata: Metadata = {
-  title: 'Fairhaven',
-  description: 'Gated, pseudonymous, ephemeral boards on the Haven protocol stack.',
+  title: 'Imageboard',
+  description: 'A fast scrolling board for shared pictures and posts. No account needed to read.',
   icons: { icon: '/icon.svg' },
 }
 
