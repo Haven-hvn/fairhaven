@@ -57,7 +57,7 @@ function FeedInner() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <div className="pager">
           {page > 1 ? <Link href={href(page - 1)}>Previous</Link> : <span className="muted">Previous</span>}
-          {Array.from({ length: pg.data?.pages ?? 1 }, (_, i) => i + 1).map((p) => (p === (pg.data?.page ?? page) ? <b key={p}>[{p}]</b> : <Link key={p} href={href(p)}>[{p}]</Link>))}
+          {Array.from({ length: pg.data?.pages ?? 1 }, (_, i) => i + 1).map((p) => (p === (pg.data?.page ?? page) ? <b key={p} aria-current="page">[{p}]</b> : <Link key={p} href={href(p)}>[{p}]</Link>))}
           {page < (pg.data?.pages ?? 1) ? <Link href={href(page + 1)}>Next</Link> : <span className="muted">Next</span>}
         </div>
         <a href="#" onClick={(e) => (e.preventDefault(), refresh())}>

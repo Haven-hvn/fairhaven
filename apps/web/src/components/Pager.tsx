@@ -7,7 +7,7 @@ export function Pager({ board, page, pages, view }: { board: string; page: numbe
   return (
     <div className="pager">
       {page > 1 ? <Link href={href(page - 1)}>Previous</Link> : <span className="muted">Previous</span>}
-      {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (p === page ? <b key={p}>[{p}]</b> : <Link key={p} href={href(p)}>[{p}]</Link>))}
+      {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (p === page ? <b key={p} aria-current="page">[{p}]</b> : <Link key={p} href={href(p)}>[{p}]</Link>))}
       {page < pages ? <Link href={href(page + 1)}>Next</Link> : <span className="muted">Next</span>}
       {' · '}
       <Link href={`/board?b=${encodeURIComponent(board)}${view === 'index' ? '&view=catalog' : ''}`}>{view === 'index' ? 'Catalog' : 'Index'}</Link>
