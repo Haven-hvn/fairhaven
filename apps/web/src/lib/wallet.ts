@@ -40,7 +40,7 @@ export const modal = env.walletConnectProjectId
       adapters: [wagmiAdapter],
       projectId: env.walletConnectProjectId,
       networks,
-      metadata: { name: 'Fairhaven', description: 'Gated, pseudonymous, ephemeral boards.', url: env.appUrl, icons: [] },
+      metadata: { name: 'Imageboard', description: 'A fast scrolling board for shared pictures and posts.', url: env.appUrl, icons: [] },
       themeMode: 'light',
       features: { analytics: false },
     })
