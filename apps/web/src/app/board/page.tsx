@@ -143,7 +143,7 @@ function Catalog({ items, board }: { items: IndexPageItem[]; board: string }) {
                 <span>{it.thread.sealed & 1 ? <Lock /> : 'text'}</span>
               </div>
             )}
-            <span className="muted">R: {it.folded.replyCount}</span>
+            <span className="muted">{it.folded.replyCount} {it.folded.replyCount === 1 ? 'reply' : 'replies'}</span>
             <span className="subject">{it.thread.subject}</span>
           </Link>
         )
