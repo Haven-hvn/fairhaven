@@ -42,18 +42,21 @@ function Time({ block, ctx }: { block: number; ctx: PostContext }) {
 function useDelete(ctx: PostContext) {
   const { data: wc } = useWalletClient()
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   return {
     busy,
+    error,
     canDelete: !!wc,
     run: async (key: string) => {
       if (!wc || busy) return
       if (!confirm('Delete this post? Only you can; it is removed from the index for everyone.')) return
       setBusy(true)
+      setError(null)
       try {
         await deletePost(wc as never, key)
         ctx.onDeleted?.()
       } catch (e) {
-        alert(e instanceof Error ? e.message : String(e))
+        setError(e instanceof Error ? e.message : String(e))
       } finally {
         setBusy(false)
       }
@@ -102,7 +105,7 @@ export function OpView({ thread, ctx, onIndex }: { thread: ThreadRecord; ctx: Po
         {you && del.canDelete && (
           <span>
             {' '}
-            [<a href="#" onClick={(e) => (e.preventDefault(), del.run(thread.key))}>{del.busy ? 'deleting…' : 'Delete'}</a>]
+            [<a href="#" onClick={(e) => (e.preventDefault(), del.run(thread.key))}>{del.busy ? 'deleting…' : 'Delete'}</a>]{del.error && <span className="error" role="alert"> {del.error}</span>}
           </span>
         )}
         {bl.length > 0 && (
@@ -143,13 +146,13 @@ export function ReplyView({ post, ctx, pending }: { post: PostRecord; ctx: PostC
         <span className="postid">
           No.<a href={`#p${shortKey(post.key)}`} onClick={(e) => (e.preventDefault(), ctx.onReplyTo?.(post.key))} title="Quote this post">{shortKey(post.key)}</a>
         </span>
-        {post.noBump && <span className="time"> · no bump</span>}{' '}
+        {post.noBump && <span className="time"> · didn\'t bump</span>}{' '}
         {!pending && <ShareLink path={threadPath(ctx.board, post.rootRef, post.key)} title={`Post ${shortKey(post.key)}`} label="Link" />}
         {!pending && <HideMenu owner={post.owner} boardGate={ctx.gate} />}
         {you && !pending && del.canDelete && (
           <span>
             {' '}
-            [<a href="#" onClick={(e) => (e.preventDefault(), del.run(post.key))}>{del.busy ? 'deleting…' : 'Delete'}</a>]
+            [<a href="#" onClick={(e) => (e.preventDefault(), del.run(post.key))}>{del.busy ? 'deleting…' : 'Delete'}</a>]{del.error && <span className="error" role="alert"> {del.error}</span>}
           </span>
         )}
         {bl.length > 0 && (
