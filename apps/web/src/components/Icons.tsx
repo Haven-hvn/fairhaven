@@ -3,7 +3,7 @@
  * no emoji presentation. The lock says "sealed"; the cross says "failed to
  * open"; the arrow says "handled elsewhere" (another Haven app).
  */
-export function Lock({ size = 12, title = 'Sealed' }: { size?: number; title?: string }) {
+export function Lock({ size = 12, title = 'Locked' }: { size?: number; title?: string }) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.6" role="img" aria-label={title} style={{ verticalAlign: '-0.15em' }}>
       <rect x="3" y="7" width="10" height="7" fill="currentColor" stroke="none" />

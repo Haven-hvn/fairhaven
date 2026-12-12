@@ -84,7 +84,7 @@ function ThreadInner() {
         </a>
         ] <ShareLink path={threadPath(b.ref.slug, t.root.key)} title={t.root.subject} label="Share thread" />
         <span className="spacer" />
-        {expiresIn !== undefined && <span className="time">expires in {expiresIn > 86400 ? `${Math.round(expiresIn / 86400)} d` : expiresIn > 3600 ? `${Math.round(expiresIn / 3600)} h` : `${Math.round(expiresIn / 60)} min`}</span>}
+        {expiresIn !== undefined && <span className="time">expires in {expiresIn > 86400 ? `${Math.round(expiresIn / 86400)} days` : expiresIn > 3600 ? `${Math.round(expiresIn / 3600)} hours` : `${Math.round(expiresIn / 60)} min`}</span>}
       </div>
       <GateCard board={b} />
       <hr />

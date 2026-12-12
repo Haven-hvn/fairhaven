@@ -42,10 +42,10 @@ export function useFrostAction(gate: BoardGate, state: 'locked' | 'unlocking' | 
   }
   if (state === 'foreign') {
     const href = foreignHref && foreignHref.startsWith('http') ? foreignHref : env.havenDappUrl || undefined
-    return { label: `Locked by another app (${reason ?? 'built for a newer version'})`, verb: href ? 'open source app' : '', run: href ? () => window.open(href, '_blank', 'noreferrer') : () => undefined }
+    return { label: 'Locked by another app', verb: href ? 'open the other app' : '', run: href ? () => window.open(href, '_blank', 'noreferrer') : () => undefined }
   }
   if (state === 'failed') {
-    return { label: `Could not open: ${reason ?? 'unknown error'}`, verb: 'retry', run: () => unlock() }
+    return { label: 'Could not open this', verb: 'retry', run: () => unlock() }
   }
   if (state === 'unlocking' || busy) {
     return { label: busy ?? 'Opening…', verb: '', run: () => undefined }
