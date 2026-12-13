@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: 'Imageboard',
   description: 'A fast scrolling board for shared pictures and posts. No account needed to read.',
   icons: { icon: '/icon.svg' },
+  manifest: '/manifest.webmanifest',
   openGraph: {
     title: 'Imageboard',
     description: 'A fast scrolling board for shared pictures and posts. No account needed to read.',
