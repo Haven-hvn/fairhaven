@@ -37,10 +37,20 @@ function FeedInner() {
   const deepLinkedRef = useRef(false)
   useEffect(() => {
     const entityKey = params.get('entityKey')
-    if (!entityKey || deepLinkedRef.current) return
-    if (!/^0x[0-9a-fA-F]{64}$/.test(entityKey)) return
-    deepLinkedRef.current = true
-    router.replace(`/thread?k=${entityKey.toLowerCase()}`)
+    if (deepLinkedRef.current) return
+    if (entityKey && /^0x[0-9a-fA-F]{64}$/.test(entityKey)) {
+      deepLinkedRef.current = true
+      router.replace(`/thread?k=${entityKey.toLowerCase()}`)
+      return
+    }
+    // Folder-only deep link (Desktop 98 side-by-side boards): the desktop
+    // gateKey IS a board-core gate spec, which the board page resolves.
+    const gateKey = params.get('gateKey')
+    const m = gateKey ? /^gate:(\d+):(0x[0-9a-fA-F]{40}):(\d+)$/.exec(gateKey) : null
+    if (m && BigInt(m[3]) > 0n) {
+      deepLinkedRef.current = true
+      router.replace(`/board?b=${encodeURIComponent(gateKey!)}`)
+    }
   }, [params, router])
   const { index, page: pg, currentBlock, boards, loadMore } = useGlobalFeed(page)
   const visible = useMemo(() => pg.data?.items.flatMap((i) => [i.thread, ...i.tail]) ?? [], [pg.data])

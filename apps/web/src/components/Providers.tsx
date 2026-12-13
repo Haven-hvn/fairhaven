@@ -75,10 +75,16 @@ function HavenOsBridgeSync() {
       // Warm deep link: "Open in Imageboard" for a file while this window is
       // already open. The thread page resolves board + root from the key.
       unsubOpen = bridge.onEvent('openEntity', (data) => {
-        const d = data as { entityKey?: unknown } | null
+        const d = data as { entityKey?: unknown; gateKey?: unknown } | null
         const entityKey = typeof d?.entityKey === 'string' ? d.entityKey : null
         if (entityKey && /^0x[0-9a-fA-F]{64}$/.test(entityKey)) {
           routerRef.current.push(`/thread?k=${entityKey.toLowerCase()}`)
+          return
+        }
+        const gateKey = typeof d?.gateKey === 'string' ? d.gateKey : null
+        const m = gateKey ? /^gate:(\d+):(0x[0-9a-fA-F]{40}):(\d+)$/.exec(gateKey) : null
+        if (m && BigInt(m[3]) > 0n) {
+          routerRef.current.push(`/board?b=${encodeURIComponent(gateKey!)}`)
         }
       })
     })()
