@@ -31,6 +31,12 @@ export function Navbar() {
       pathname === '/board' ? new URLSearchParams(window.location.search).get('b') : null,
     )
   }, [pathname])
+  // Standalone visitors get a way into Desktop 98 (where wallet + unlocks are
+  // shared with the other apps); embedded, the desktop chrome already does that.
+  const [standalone, setStandalone] = useState(false)
+  useEffect(() => {
+    setStandalone(window.parent === window)
+  }, [])
 
   return (
     <div className="nav">
@@ -59,6 +65,20 @@ export function Navbar() {
         [<Link href="/filters" aria-current={pathname === '/filters' ? 'page' : undefined}>filters</Link>]
       </span>
       <span className="spacer" />
+      {mounted && standalone && (
+        <span>
+          [
+          <a
+            href="https://web3-desktop.pinme.dev/?app=fairhaven"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open inside Desktop 98 — wallet and unlocks shared with every app"
+          >
+            desktop ↗
+          </a>
+          ]
+        </span>
+      )}
       <span>
         [
         {mounted ? (
