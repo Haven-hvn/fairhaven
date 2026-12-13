@@ -49,9 +49,19 @@ export async function openInDesktopExplorer(entityKey?: string): Promise<boolean
 
 /**
  * Open a foreign-locked entity the friendly way: in the desktop when
- * embedded (unlocks carry over), else the fallback href in a new tab.
+ * embedded (unlocks carry over); standalone, a Desktop 98 deep link that
+ * lands on the same file in My Files (the legacy watch-page host this used
+ * to point at is no longer reliably reachable); the fallback href last.
  */
 export async function openForeignEntity(entityKey: string | undefined, fallbackHref?: string): Promise<void> {
   if (await openInDesktopExplorer(entityKey)) return
+  if (entityKey) {
+    window.open(
+      `https://web3-desktop.pinme.dev/?app=explorer&entityKey=${encodeURIComponent(entityKey)}`,
+      '_blank',
+      'noreferrer',
+    )
+    return
+  }
   if (fallbackHref) window.open(fallbackHref, '_blank', 'noreferrer')
 }
