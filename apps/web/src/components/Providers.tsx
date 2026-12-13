@@ -122,6 +122,70 @@ function RouteReporter() {
   return null
 }
 
+/**
+ * Restores scroll position per route across reloads (session storage).
+ * Boards load content async, so restoration retries briefly until the page
+ * is tall enough; any user scroll input cancels it immediately. Saving is
+ * debounced and also flushed on navigation away.
+ */
+function ScrollRestorer() {
+  const pathname = usePathname()
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const key = `scrollpos:${pathname}${window.location.search}`
+    const save = () => {
+      try {
+        sessionStorage.setItem(key, String(Math.round(window.scrollY)))
+      } catch {
+        // storage unavailable: restoration is best-effort
+      }
+    }
+    let saveTimer: number | undefined
+    const onScroll = () => {
+      window.clearTimeout(saveTimer)
+      saveTimer = window.setTimeout(save, 200)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+
+    let cancelled = false
+    let tries = 0
+    let timer: number | undefined
+    const userMoved = () => {
+      cancelled = true
+    }
+    let saved = 0
+    try {
+      const v = Number(sessionStorage.getItem(key))
+      saved = Number.isFinite(v) && v > 0 ? v : 0
+    } catch {
+      saved = 0
+    }
+    if (saved > 0) {
+      window.addEventListener('wheel', userMoved, { passive: true })
+      window.addEventListener('touchmove', userMoved, { passive: true })
+      timer = window.setInterval(() => {
+        if (cancelled || tries++ > 30) {
+          window.clearInterval(timer)
+          return
+        }
+        const max = document.documentElement.scrollHeight - window.innerHeight
+        window.scrollTo(0, Math.min(saved, Math.max(0, max)))
+        if (Math.abs(window.scrollY - saved) < 8) window.clearInterval(timer)
+      }, 100)
+    }
+    return () => {
+      cancelled = true
+      window.clearTimeout(saveTimer)
+      window.clearInterval(timer)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('wheel', userMoved)
+      window.removeEventListener('touchmove', userMoved)
+      save()
+    }
+  }, [pathname])
+  return null
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   // Never retry a 429 (it only burns more anonymous quota); one retry otherwise.
   const [qc] = useState(() => { const c = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false, retry: (count, e) => count < 1 && !(e instanceof Error && (e.name === 'RateLimitError' || /\b429\b|ANON_COST_LIMITED/.test(e.message))) } } }); loadPersisted(c); return c })
@@ -136,6 +200,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <QueryClientProvider client={qc}>
         <HavenOsBridgeSync />
         <RouteReporter />
+        <ScrollRestorer />
         {children}
       </QueryClientProvider>
     </WagmiProvider>
