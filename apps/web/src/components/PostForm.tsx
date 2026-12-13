@@ -30,6 +30,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
 
   const [subject, setSubject] = useState('')
   const textRef = useRef<HTMLTextAreaElement>(null)
+  const subjRef = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [sealText, setSealText] = useState(board.defaults.sealText)
@@ -71,7 +72,8 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
       setFile(null)
       setNoBump(false)
       setParentKey(undefined)
-      textRef.current?.focus()
+      if (isReply) textRef.current?.focus()
+      else subjRef.current?.focus()
       onPosted?.(res.key)
     } catch (e) {
       const raw = e instanceof Error ? e.message.toLowerCase() : ''
@@ -111,7 +113,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
           <tr>
             <td>Subject</td>
             <td>
-              <input type="text" value={subject} maxLength={128} onChange={(e) => setSubject(e.target.value)} placeholder="Title — everyone can see this" aria-label="Subject" />
+              <input ref={subjRef} type="text" value={subject} maxLength={128} onChange={(e) => setSubject(e.target.value)} placeholder="Title — everyone can see this" aria-label="Subject" />
               {subjBytes > SUBJECT_MAX_BYTES && <span className="error"> too long</span>}
             </td>
           </tr>
