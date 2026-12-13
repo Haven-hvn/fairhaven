@@ -61,7 +61,7 @@ export function persistQueryCache(qc: QueryClient): () => void {
       const candidates = qc.getQueryCache().getAll()
         .filter((q) => q.state.status === 'success' && SAVE_KEYS.has(String(q.queryKey[0])))
         .sort((a, b) => SAVE_PRIORITY.indexOf(String(a.queryKey[0])) - SAVE_PRIORITY.indexOf(String(b.queryKey[0])))
-      const entries: Array<{ key: unknown[]; data: unknown }> = []
+      const entries: Array<{ key: readonly unknown[]; data: unknown }> = []
       let totalChars = 0
       for (const q of candidates) {
         const data = encode(q.state.data)
