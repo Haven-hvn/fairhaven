@@ -15,6 +15,8 @@ import { useSession } from '@/store/session'
 import { pendingProgressLabel } from '@/lib/post'
 import type { QuoteTarget } from '@/components/Body'
 import { ShareLink, threadPath } from '@/components/ShareLink'
+import { env } from '@/lib/env'
+import { openForeignEntity } from '@/lib/desktop'
 import { RateLimitNotice } from '@/components/RateLimitNotice'
 import { Lock } from '@/components/Icons'
 
@@ -123,7 +125,7 @@ function ThreadInner() {
       <hr />
       <PostForm board={b} root={t.root} {...(currentBlock !== undefined ? { currentBlock } : {})} quote={quote} onQuoteConsumed={() => setQuote(null)} onPosted={refresh} />
       <div className="muted" style={{ textAlign: 'center', marginTop: 12 }}>
-        {t.replies.length} {t.replies.length === 1 ? 'reply' : 'replies'} · root {t.root.source === 'haven' ? 'published by another app on this desktop' : 'posted here'}
+        {t.replies.length} {t.replies.length === 1 ? 'reply' : 'replies'} · root {t.root.source === 'haven' ? <>published by another app on this desktop{env.havenDappUrl && <> · <a href={`${env.havenDappUrl.replace(/\/+$/, '')}/watch?v=${encodeURIComponent(t.root.key)}`} target="_blank" rel="noreferrer noopener" onClick={(e) => { e.preventDefault(); void openForeignEntity(t.root.key, `${env.havenDappUrl.replace(/\/+$/, '')}/watch?v=${encodeURIComponent(t.root.key)}`) }}>open the other app</a></>}</> : 'posted here'}
       </div>
     </div>
   )

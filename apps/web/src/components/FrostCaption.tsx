@@ -8,6 +8,7 @@ import { useMounted } from '@/hooks/useMounted'
 import { tokenIdentity } from '@/lib/evm'
 import { fmtTokenAmount } from '@/lib/format'
 import { env } from '@/lib/env'
+import { entityKeyFromWatchHref, openForeignEntity } from '@/lib/desktop'
 import { modal } from '@/lib/wallet'
 import { Lock } from './Icons'
 
@@ -42,7 +43,7 @@ export function useFrostAction(gate: BoardGate, state: 'locked' | 'unlocking' | 
   }
   if (state === 'foreign') {
     const href = foreignHref && foreignHref.startsWith('http') ? foreignHref : env.havenDappUrl || undefined
-    return { label: 'Locked by another app', verb: href ? 'open the other app' : '', run: href ? () => window.open(href, '_blank', 'noreferrer') : () => undefined }
+    return { label: 'Locked by another app', verb: href ? 'open the other app' : '', run: href ? () => void openForeignEntity(entityKeyFromWatchHref(href), href) : () => undefined }
   }
   if (state === 'failed') {
     return { label: 'Could not open this', verb: 'retry', run: () => unlock() }
