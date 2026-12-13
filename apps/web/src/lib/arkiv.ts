@@ -197,8 +197,12 @@ async function get(key: string): Promise<RawEntity | undefined> {
 
 async function currentBlock(): Promise<number | undefined> {
   try {
-    const t = await (await client()).getBlockTiming()
-    return Number(t.currentBlock)
+    // Through the budgeter like every other read: concurrency cap,
+    // cooldown pre-check, and in-flight dedupe all apply.
+    return await budgeted('blockTiming', async () => {
+      const t = await (await client()).getBlockTiming()
+      return Number(t.currentBlock)
+    })
   } catch (e) {
     if (isRateLimitError(e)) throw e
     return undefined
