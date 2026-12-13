@@ -8,6 +8,33 @@ import { submitReply, submitThread, writeProgressLabel, type WriteProgress } fro
 import { useSession } from '@/store/session'
 import { Lock } from './Icons'
 
+interface PostDraft {
+  subject: string
+  text: string
+  sealText: boolean
+  sealMedia: boolean
+  noBump: boolean
+}
+
+/** Unposted drafts survive reloads (per board + thread). The attached file
+ * can't persist — only the text fields. Cleared on successful post. */
+function loadPostDraft(key: string): Partial<PostDraft> {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return {}
+    const p = JSON.parse(raw) as Partial<PostDraft>
+    const out: Partial<PostDraft> = {}
+    if (typeof p.subject === 'string') out.subject = p.subject.slice(0, 500)
+    if (typeof p.text === 'string') out.text = p.text.slice(0, 20000)
+    if (typeof p.sealText === 'boolean') out.sealText = p.sealText
+    if (typeof p.sealMedia === 'boolean') out.sealMedia = p.sealMedia
+    if (typeof p.noBump === 'boolean') out.noBump = p.noBump
+    return out
+  } catch {
+    return {}
+  }
+}
+
 export interface PostFormProps {
   board: ResolvedBoard
   /** Present for replies. */
@@ -28,14 +55,28 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
   const resolvePending = useSession((s) => s.resolvePending)
   const failPending = useSession((s) => s.failPending)
 
-  const [subject, setSubject] = useState('')
+  const draftKey = `fh-post-draft:${board.ref.slug}:${root ? root.key : 'new'}`
+  const [draft] = useState<Partial<PostDraft>>(() => loadPostDraft(draftKey))
+  const [subject, setSubject] = useState(draft.subject ?? '')
   const textRef = useRef<HTMLTextAreaElement>(null)
   const subjRef = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(draft.text ?? '')
   const [file, setFile] = useState<File | null>(null)
-  const [sealText, setSealText] = useState(board.defaults.sealText)
-  const [sealMedia, setSealMedia] = useState(board.defaults.sealMedia)
-  const [noBump, setNoBump] = useState(false)
+  const [sealText, setSealText] = useState(draft.sealText ?? board.defaults.sealText)
+  const [sealMedia, setSealMedia] = useState(draft.sealMedia ?? board.defaults.sealMedia)
+  const [noBump, setNoBump] = useState(draft.noBump ?? false)
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        if (!subject && !text) localStorage.removeItem(draftKey)
+        else localStorage.setItem(draftKey, JSON.stringify({ subject, text, sealText, sealMedia, noBump }))
+      } catch {
+        // ignore quota/unavailable storage
+      }
+    }, 300)
+    return () => window.clearTimeout(t)
+  }, [draftKey, subject, text, sealText, sealMedia, noBump])
   const [progress, setProgress] = useState<WriteProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [parentKey, setParentKey] = useState<string | undefined>(undefined)
