@@ -49,6 +49,7 @@ export function ShareLink({ path, title, label = 'Share' }: { path: string; titl
           void share()
         }}
         title="Share a link to this"
+        aria-live="polite"
       >
         {state === 'copied' ? 'copied' : state === 'failed' ? 'copy failed' : label}
       </a>
