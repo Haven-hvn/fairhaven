@@ -33,7 +33,7 @@ export function ComicReader({ bytes, threadKey, name, onClose }: { bytes: Uint8A
     unzip(bytes, (err, files) => {
       if (cancelled) return
       if (err) {
-        setError(`Could not unzip: ${err.message}`)
+        setError('Could not open this comic — the file may be damaged.')
         return
       }
       const names = orderComicPages(Object.keys(files))
