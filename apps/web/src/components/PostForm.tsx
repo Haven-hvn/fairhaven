@@ -83,6 +83,8 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
           : 'Posting failed — try again'
       failPending(tempId, msg)
       setError(msg)
+      if (isReply) textRef.current?.focus()
+      else subjRef.current?.focus()
     } finally {
       setProgress(null)
     }
