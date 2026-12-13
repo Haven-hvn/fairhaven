@@ -334,6 +334,9 @@ export interface SubmitThreadArgs {
 
 export async function submitThread(a: SubmitThreadArgs): Promise<{ key: string; txHash: string }> {
   const epoch = currentEpoch()
+  // Size-check BEFORE reading into memory: arrayBuffer() on a huge pick
+  // would exhaust the tab before the limit below ever runs.
+  if (a.file && a.file.size > 25 * 1024 * 1024) throw new Error('file is over the 25 MB limit')
   const fileBytes = a.file ? new Uint8Array(await a.file.arrayBuffer()) : undefined
   if (fileBytes && fileBytes.length > 25 * 1024 * 1024) throw new Error('file is over the 25 MB limit')
   const attn = await receiptFor(a.wallet, a.board.ref.gate, a.onProgress)

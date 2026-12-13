@@ -80,7 +80,9 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
       const msg =
         raw.includes('user rejected') || raw.includes('user denied') || raw.includes('rejected the request')
           ? 'Cancelled — nothing was signed.'
-          : 'Posting failed — try again'
+          : raw.includes('over the') && e instanceof Error
+            ? e.message.split('\n')[0]
+            : 'Posting failed — try again'
       failPending(tempId, msg)
       setError(msg)
       if (isReply) textRef.current?.focus()
