@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useAccount, useWalletClient } from 'wagmi'
-import { TEXT_MAX_BYTES, SUBJECT_MAX_BYTES, utf8Bytes, type ResolvedBoard, type ThreadRecord } from '@fairhaven/board-core'
+import { MEDIA_MAX_BYTES, TEXT_MAX_BYTES, SUBJECT_MAX_BYTES, utf8Bytes, type ResolvedBoard, type ThreadRecord } from '@fairhaven/board-core'
 import { useMyMembership } from '@/hooks/useBoard'
 import { submitReply, submitThread, writeProgressLabel, type WriteProgress } from '@/lib/post'
 import { useSession } from '@/store/session'
@@ -51,7 +51,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
   const isReply = !!root
   const textBytes = utf8Bytes(text)
   const subjBytes = utf8Bytes(subject)
-  const canPost = isConnected && !!wc && me.data?.member && text.trim().length > 0 && textBytes <= TEXT_MAX_BYTES && (isReply || (subject.trim().length > 0 && subjBytes <= SUBJECT_MAX_BYTES)) && !progress
+  const canPost = isConnected && !!wc && me.data?.member && text.trim().length > 0 && textBytes <= TEXT_MAX_BYTES && (isReply || (subject.trim().length > 0 && subjBytes <= SUBJECT_MAX_BYTES)) && !progress && (!file || file.size <= MEDIA_MAX_BYTES)
 
   const submit = async () => {
     if (!canPost || !wc) return
@@ -147,6 +147,7 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
             <td>
               <input type="file" aria-label="Attach a file" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.cbz,.cbr" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               {file && <span className="muted"> {file.name} ({Math.round(file.size / 1024)} KB, stored online when you post)</span>}
+              {file && file.size > MEDIA_MAX_BYTES && <span className="error"> too large (max 25 MB)</span>}
             </td>
           </tr>
         )}
