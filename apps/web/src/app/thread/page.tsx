@@ -33,18 +33,32 @@ function ThreadInner() {
   const slug = params.get('b')
   const key = params.get('k')
   const board = useResolvedBoard(slug)
-  const fallback = useBoardFromRoot(key, !board.isLoading && !board.isError && board.data === null)
+  // `== null` (not `=== null`): with no slug the board query is disabled and
+  // its data is undefined — the from-root fallback must still run so a bare
+  // ?k= deep link (e.g. from Desktop 98) resolves its board from the root.
+  const fallback = useBoardFromRoot(key, !board.isLoading && !board.isError && board.data == null)
   const thread = useThread(board.data ?? fallback.data?.board, key, fallback.data?.raw)
   const block = useCurrentBlock()
   const [quote, setQuote] = useState<string | null>(null)
   const pending = useSession(useShallow((s) => s.pending.filter((p) => p.root === key?.toLowerCase() && !p.key && !p.error)))
   const { hidden, showStubs } = useHidden(thread.data && !thread.data.rootHidden ? [thread.data.root, ...thread.data.replies] : undefined)
 
-  if (!slug || !key) return <div className="notice">No thread given.</div>
+  if (!key) return <div className="notice">No thread given.</div>
   if (board.isError) return <RateLimitNotice error={board.error} />
   if (thread.isError) return <RateLimitNotice error={thread.error} />
   if (board.isLoading || fallback.isLoading || thread.isLoading) return <div className="muted">Loading thread…</div>
   if (!board.data && !fallback.data) return <div className="notice"><h1>Unknown board</h1></div>
+  // Deep-linking a reply (Desktop 98 "open this file in Imageboard") lands
+  // here with the reply's key: send it to the root thread, anchored on the
+  // reply, instead of an unknown-board dead end.
+  const rootRefAttr = fallback.data?.raw.attributes?.root_ref
+  if (typeof rootRefAttr === 'string' && rootRefAttr.toLowerCase() !== key.toLowerCase()) {
+    const bSlug = (board.data ?? fallback.data?.board)?.ref.slug
+    if (bSlug) {
+      router.replace(`/thread?b=${encodeURIComponent(bSlug)}&k=${rootRefAttr.toLowerCase()}#p${key.slice(2, 10)}`)
+      return null
+    }
+  }
   if (thread.data === null || (thread.data && thread.data.rootHidden)) {
     router.replace('/expired')
     return null

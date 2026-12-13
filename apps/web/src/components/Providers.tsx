@@ -1,7 +1,8 @@
 'use client'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cookieToInitialState, WagmiProvider, type Config } from 'wagmi'
 import { connect, disconnect, getConnection } from '@wagmi/core'
 import { injected } from '@wagmi/connectors'
@@ -21,10 +22,14 @@ function getClientCookies(): string | null {
  * the OS wallet and VetKD epoch keyring with zero extra popups.
  */
 function HavenOsBridgeSync() {
+  const router = useRouter()
+  const routerRef = useRef(router)
+  routerRef.current = router
   useEffect(() => {
     let cancelled = false
     let unsubAccounts: (() => void) | undefined
     let unsubKeyring: (() => void) | undefined
+    let unsubOpen: (() => void) | undefined
 
     ;(async () => {
       const { registerHavenOsBridge } = await import('haven-aol')
@@ -67,12 +72,22 @@ function HavenOsBridgeSync() {
       unsubKeyring = bridge.onEvent('keyringChanged', () => {
         useSession.getState().bumpUnlock()
       })
+      // Warm deep link: "Open in Imageboard" for a file while this window is
+      // already open. The thread page resolves board + root from the key.
+      unsubOpen = bridge.onEvent('openEntity', (data) => {
+        const d = data as { entityKey?: unknown } | null
+        const entityKey = typeof d?.entityKey === 'string' ? d.entityKey : null
+        if (entityKey && /^0x[0-9a-fA-F]{64}$/.test(entityKey)) {
+          routerRef.current.push(`/thread?k=${entityKey.toLowerCase()}`)
+        }
+      })
     })()
 
     return () => {
       cancelled = true
       unsubAccounts?.()
       unsubKeyring?.()
+      unsubOpen?.()
     }
   }, [])
   return null

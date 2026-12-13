@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useMemo } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
@@ -32,6 +32,16 @@ function FeedInner() {
   const router = useRouter()
   const qc = useQueryClient()
   const page = Math.max(1, Number(params.get('p') ?? '1') || 1)
+  // Desktop 98 deep link (?entityKey=… on a cold open): go straight to that
+  // thread; the thread page resolves the board from the key alone.
+  const deepLinkedRef = useRef(false)
+  useEffect(() => {
+    const entityKey = params.get('entityKey')
+    if (!entityKey || deepLinkedRef.current) return
+    if (!/^0x[0-9a-fA-F]{64}$/.test(entityKey)) return
+    deepLinkedRef.current = true
+    router.replace(`/thread?k=${entityKey.toLowerCase()}`)
+  }, [params, router])
   const { index, page: pg, currentBlock, boards, loadMore } = useGlobalFeed(page)
   const visible = useMemo(() => pg.data?.items.flatMap((i) => [i.thread, ...i.tail]) ?? [], [pg.data])
   const { hidden, showStubs } = useHidden(visible)
