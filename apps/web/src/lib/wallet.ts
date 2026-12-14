@@ -14,6 +14,7 @@ import { injected } from '@wagmi/connectors'
 import { mainnet, base, optimism, arbitrum, sepolia } from 'viem/chains'
 import type { Chain } from 'viem'
 import type { WagmiAdapter } from '@reown/appkit-adapter-wagmi'
+import type { AppKitNetwork } from '@reown/appkit/networks'
 import { localhost, rabdi } from '@arkiv-network/sdk/chains'
 import { env } from './env'
 
@@ -39,6 +40,12 @@ export const initialWagmiConfig: Config = createConfig({
 
 /** Back-compat alias: the config the app boots with (pre-AppKit-swap). */
 export const wagmiConfig = initialWagmiConfig
+
+/** The Arkiv network as an AppKitNetwork (tests pin its chain id here). */
+export const arkivNetwork = arkivChain as unknown as AppKitNetwork
+
+/** All configured networks (boot chain list, Arkiv included). */
+export const networks = bootChains as unknown as [AppKitNetwork, ...AppKitNetwork[]]
 
 let currentWagmiConfig: Config = initialWagmiConfig
 let swapListener: ((config: Config) => void) | null = null
