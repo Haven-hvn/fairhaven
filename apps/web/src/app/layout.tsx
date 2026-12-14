@@ -1,8 +1,12 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import './globals.css'
 import { Providers } from '@/components/Providers'
 import { Navbar } from '@/components/Navbar'
+
+export const viewport: Viewport = {
+  themeColor: '#eef2ff',
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://fairhaven.pinme.dev'),
