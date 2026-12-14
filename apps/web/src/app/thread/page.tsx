@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
@@ -44,6 +44,10 @@ function ThreadInner() {
   const [quote, setQuote] = useState<string | null>(null)
   const pending = useSession(useShallow((s) => s.pending.filter((p) => p.root === key?.toLowerCase() && !p.key && !p.error)))
   const { hidden, showStubs } = useHidden(thread.data && !thread.data.rootHidden ? [thread.data.root, ...thread.data.replies] : undefined)
+
+  useEffect(() => {
+    document.title = thread.data ? `${thread.data.root.subject} — Imageboard` : 'Imageboard'
+  }, [thread.data])
 
   if (!key) return <div className="notice">No thread given.</div>
   if (board.isError) return <RateLimitNotice error={board.error} />

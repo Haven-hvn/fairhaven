@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
@@ -40,6 +40,10 @@ function BoardInner() {
   const [quote, setQuote] = useState<string | null>(null)
   const visible = useMemo(() => pg.data?.items.flatMap((i) => [i.thread, ...i.tail]) ?? [], [pg.data])
   const { hidden, showStubs } = useHidden(visible)
+
+  useEffect(() => {
+    document.title = board.data ? `/${board.data.ref.slug}/ ${board.data.title} — Imageboard` : 'Imageboard'
+  }, [board.data])
 
   if (!slug) return <div className="notice">No board given.</div>
   if (board.isLoading) return <div className="muted">Resolving board…</div>
