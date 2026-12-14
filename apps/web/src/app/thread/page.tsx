@@ -47,6 +47,7 @@ function ThreadInner() {
 
   useEffect(() => {
     document.title = thread.data ? `${thread.data.root.subject} — Imageboard` : 'Imageboard'
+    return () => { document.title = 'Imageboard' }
   }, [thread.data])
 
   if (!key) return <div className="notice">No thread given.</div>

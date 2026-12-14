@@ -43,6 +43,7 @@ function BoardInner() {
 
   useEffect(() => {
     document.title = board.data ? `/${board.data.ref.slug}/ ${board.data.title} — Imageboard` : 'Imageboard'
+    return () => { document.title = 'Imageboard' }
   }, [board.data])
 
   if (!slug) return <div className="notice">No board given.</div>
