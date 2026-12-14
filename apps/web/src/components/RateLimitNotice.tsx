@@ -10,7 +10,7 @@ export function RateLimitNotice({ error }: { error: unknown }) {
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
-  if (!isRateLimitError(error)) return <div className="error">{error instanceof Error ? error.message : String(error)}</div>
+  if (!isRateLimitError(error)) return <div className="error" role="alert">Couldn&apos;t load this right now: {error instanceof Error ? error.message : String(error)}</div>
   const resetsAt = error.resetsAt ?? (error.retryAfterS ? Date.now() + error.retryAfterS * 1000 : undefined)
   const secs = resetsAt ? Math.max(0, Math.ceil((resetsAt - now) / 1000)) : error.retryAfterS
   return (
