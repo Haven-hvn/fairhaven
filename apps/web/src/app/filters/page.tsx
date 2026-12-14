@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CHAIN_LABEL, gateSpecOf, parseGateSpec, shortAddress } from '@fairhaven/board-core'
 import { useMounted } from '@/hooks/useMounted'
 import { useFilters } from '@/store/filters'
@@ -10,6 +10,13 @@ export default function FiltersPage() {
   const mounted = useMounted()
   const [addr, setAddr] = useState('')
   const [spec, setSpec] = useState('')
+  // Two-step confirm (native confirm() is blocked in the desktop sandbox).
+  const [confirmClear, setConfirmClear] = useState(false)
+  useEffect(() => {
+    if (!confirmClear) return
+    const t = window.setTimeout(() => setConfirmClear(false), 4000)
+    return () => window.clearTimeout(t)
+  }, [confirmClear])
   const addrOk = /^0x[0-9a-fA-F]{40}$/.test(addr.trim())
   const specGate = parseGateSpec(spec)
 
@@ -84,7 +91,19 @@ export default function FiltersPage() {
           <tr>
             <td></td>
             <td>
-              <button onClick={() => confirm('Clear all filters on this device?') && clear()}>Clear all</button>
+              <button
+                onClick={() => {
+                  if (!confirmClear) {
+                    setConfirmClear(true)
+                    return
+                  }
+                  setConfirmClear(false)
+                  clear()
+                }}
+              >
+                {confirmClear ? 'Really clear all filters?' : 'Clear all'}
+              </button>
+              {confirmClear && <span className="muted"> Click again to clear every filter on this device.</span>}
             </td>
           </tr>
         </tbody>

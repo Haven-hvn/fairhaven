@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useAccount, useWalletClient } from 'wagmi'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { attestationLabel, describeAttestation, shortAddress, shortKey, type BoardGate, type HiddenReason, type PostRecord, type ThreadRecord } from '@fairhaven/board-core'
 import { useOpenText } from '@/hooks/useBoard'
 import { Body, type QuoteTarget } from './Body'
@@ -43,13 +43,27 @@ function useDelete(ctx: PostContext) {
   const { data: wc } = useWalletClient()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Two-step confirm: native confirm() is blocked in the desktop sandbox
+  // (no allow-modals), so the first click arms, the second executes.
+  const [armedKey, setArmedKey] = useState<string | null>(null)
+  useEffect(() => {
+    if (!armedKey) return
+    const t = window.setTimeout(() => setArmedKey(null), 4000)
+    return () => window.clearTimeout(t)
+  }, [armedKey])
   return {
     busy,
     error,
+    armedKey,
     canDelete: !!wc,
     run: async (key: string) => {
       if (!wc || busy) return
-      if (!confirm('Delete this post? Only you can; it is removed from the index for everyone.')) return
+      if (armedKey !== key) {
+        setArmedKey(key)
+        setError(null)
+        return
+      }
+      setArmedKey(null)
       setBusy(true)
       setError(null)
       try {
@@ -100,7 +114,7 @@ export function OpView({ thread, ctx, onIndex }: { thread: ThreadRecord; ctx: Po
         {you && del.canDelete && (
           <span>
             {' '}
-            [<a href="#" onClick={(e) => (e.preventDefault(), del.run(thread.key))}>{del.busy ? 'deleting…' : 'Delete'}</a>]{del.error && <span className="error" role="alert"> {del.error}</span>}
+            [<a href="#" title={del.armedKey === thread.key ? 'Click again to delete this post for everyone' : 'Delete this post (only you can; removed from the index for everyone)'} onClick={(e) => (e.preventDefault(), del.run(thread.key))}>{del.busy ? 'deleting…' : del.armedKey === thread.key ? 'Really delete?' : 'Delete'}</a>]{del.error && <span className="error" role="alert"> {del.error}</span>}
           </span>
         )}
         {bl.length > 0 && (
@@ -147,7 +161,7 @@ export function ReplyView({ post, ctx, pending }: { post: PostRecord; ctx: PostC
         {you && !pending && del.canDelete && (
           <span>
             {' '}
-            [<a href="#" onClick={(e) => (e.preventDefault(), del.run(post.key))}>{del.busy ? 'deleting…' : 'Delete'}</a>]{del.error && <span className="error" role="alert"> {del.error}</span>}
+            [<a href="#" title={del.armedKey === post.key ? 'Click again to delete this post for everyone' : 'Delete this post (only you can; removed from the index for everyone)'} onClick={(e) => (e.preventDefault(), del.run(post.key))}>{del.busy ? 'deleting…' : del.armedKey === post.key ? 'Really delete?' : 'Delete'}</a>]{del.error && <span className="error" role="alert"> {del.error}</span>}
           </span>
         )}
         {bl.length > 0 && (

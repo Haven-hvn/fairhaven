@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react'
  */
 export function ShareLink({ path, title, label = 'Share' }: { path: string; title: string; label?: string }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const [showUrl, setShowUrl] = useState(false)
   useEffect(() => {
     if (state === 'idle') return
     const t = setTimeout(() => setState('idle'), 1500)
@@ -33,7 +34,9 @@ export function ShareLink({ path, title, label = 'Share' }: { path: string; titl
         await navigator.clipboard.writeText(url)
         setState('copied')
       } catch {
-        window.prompt('Copy this link', url)
+        // Native prompt() is blocked in the desktop sandbox — show the URL
+        // in a selectable field instead so it can still be copied by hand.
+        setShowUrl(true)
         setState('failed')
       }
     }
@@ -54,6 +57,17 @@ export function ShareLink({ path, title, label = 'Share' }: { path: string; titl
         {state === 'copied' ? 'copied' : state === 'failed' ? 'copy failed' : label}
       </a>
       ]
+      {showUrl && (
+        <input
+          type="text"
+          readOnly
+          autoFocus
+          value={`${window.location.origin}${path}`}
+          onFocus={(e) => e.currentTarget.select()}
+          aria-label="Link to copy"
+          style={{ marginLeft: 6, width: 260, maxWidth: '70vw', fontSize: 11 }}
+        />
+      )}
     </span>
   )
 }
