@@ -63,10 +63,11 @@ function setCurrentWagmiConfig(config: Config): void {
   swapListener?.(config)
 }
 
-type AppKitNetworks = ConstructorParameters<typeof WagmiAdapter>[0]['networks']
+type AdapterNetwork = ConstructorParameters<typeof WagmiAdapter>[0]['networks'][number]
+type AppKitNetworks = [AdapterNetwork, ...AdapterNetwork[]]
 
 let adapterPromise: Promise<{ adapter: WagmiAdapter; networks: AppKitNetworks }> | null = null
-let modalPromise: Promise<{ open: () => Promise<void> } | null> | null = null
+let modalPromise: Promise<{ open: () => Promise<unknown> } | null> | null = null
 
 async function getAppKitAdapter(): Promise<{ adapter: WagmiAdapter; networks: AppKitNetworks }> {
   adapterPromise ??= (async () => {
