@@ -183,7 +183,7 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
           · <a href={st.url} download={media.name ?? 'file'}>download</a>
         </div>
         <div className={compact ? undefined : 'file'}>
-          {effectiveKind === 'image' && <img className="thumb" src={st.url} alt={media.name ?? 'shared picture'} onClick={() => setExpanded(true)} />}
+          {effectiveKind === 'image' && <img className="thumb" src={st.url} alt={media.name ?? 'shared picture'} loading="lazy" decoding="async" onClick={() => setExpanded(true)} />}
           {effectiveKind === 'video' && <video className="thumb" src={st.url} controls preload="metadata" />}
           {effectiveKind === 'audio' && <audio src={st.url} controls preload="metadata" />}
           {(effectiveKind === 'pdf' || effectiveKind === 'text' || effectiveKind === 'comic' || effectiveKind === 'comic-rar' || effectiveKind === 'file') && (
