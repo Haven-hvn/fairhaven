@@ -67,15 +67,22 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
   const [noBump, setNoBump] = useState(draft.noBump ?? false)
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const write = () => {
       try {
         if (!subject && !text) localStorage.removeItem(draftKey)
         else localStorage.setItem(draftKey, JSON.stringify({ subject, text, sealText, sealMedia, noBump }))
       } catch {
         // ignore quota/unavailable storage
       }
-    }, 300)
-    return () => window.clearTimeout(t)
+    }
+    const t = window.setTimeout(write, 300)
+    // Flush on pagehide so closing the tab inside the debounce window
+    // doesn't lose the last keystrokes.
+    window.addEventListener('pagehide', write)
+    return () => {
+      window.clearTimeout(t)
+      window.removeEventListener('pagehide', write)
+    }
   }, [draftKey, subject, text, sealText, sealMedia, noBump])
   const [progress, setProgress] = useState<WriteProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
