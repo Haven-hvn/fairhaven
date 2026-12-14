@@ -218,8 +218,14 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
                 <input type="checkbox" checked={sealMedia} onChange={(e) => setSealMedia(e.target.checked)} /> <Lock /> members only
               </label>
             </td>
-            <td>
-              <input type="file" aria-label="Attach a file" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.cbz,.cbr" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <td
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault()
+                setFile(e.dataTransfer.files?.[0] ?? null)
+              }}
+            >
+              <input type="file" aria-label="Attach a file (or drop a file here)" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.cbz,.cbr" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               {file && <span className="muted"> {file.name} ({Math.round(file.size / 1024)} KB, stored online when you post)</span>}
               {file && file.size > MEDIA_MAX_BYTES && <span className="error"> too large (max 25 MB)</span>}
             </td>
