@@ -161,6 +161,17 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
   return (
     <table
       className="form"
+      onPaste={(e) => {
+        // Paste-to-attach (screenshots land on the clipboard as files):
+        // hijack only when there's no plain text to paste into the field.
+        const file = e.clipboardData.files?.[0];
+        if (!file) return;
+        const target = e.target as HTMLElement;
+        const typingText = target instanceof HTMLTextAreaElement || target.isContentEditable;
+        if (typingText && e.clipboardData.getData('text/plain')) return;
+        e.preventDefault();
+        setFile(file);
+      }}
       onKeyDown={(e) => {
         // ⌘/Ctrl+Enter posts from anywhere in the form (explicit chord, so
         // no accidental wallet-signing popups from a stray Enter).
