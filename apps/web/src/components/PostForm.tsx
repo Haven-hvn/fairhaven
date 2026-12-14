@@ -159,13 +159,39 @@ export function PostForm({ board, root, currentBlock, quote, onQuoteConsumed, on
   )
 
   return (
-    <table className="form">
+    <table
+      className="form"
+      onKeyDown={(e) => {
+        // ⌘/Ctrl+Enter posts from anywhere in the form (explicit chord, so
+        // no accidental wallet-signing popups from a stray Enter).
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canPost) {
+          e.preventDefault()
+          void submit()
+        }
+      }}
+    >
       <tbody>
         {!isReply && (
           <tr>
             <td>Subject</td>
             <td>
-              <input ref={subjRef} type="text" value={subject} maxLength={128} onChange={(e) => setSubject(e.target.value)} placeholder="Title — everyone can see this" aria-label="Subject" />
+              <input
+                ref={subjRef}
+                type="text"
+                value={subject}
+                maxLength={128}
+                onChange={(e) => setSubject(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter in the single-line subject moves to the comment box
+                  // (this table isn't a <form>, so Enter would else do nothing).
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    textRef.current?.focus()
+                  }
+                }}
+                placeholder="Title — everyone can see this"
+                aria-label="Subject"
+              />
               {subjBytes > SUBJECT_MAX_BYTES && <span className="error"> too long</span>}
             </td>
           </tr>
