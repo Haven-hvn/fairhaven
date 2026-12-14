@@ -9,7 +9,7 @@ import { tokenIdentity } from '@/lib/evm'
 import { fmtTokenAmount } from '@/lib/format'
 import { env } from '@/lib/env'
 import { entityKeyFromWatchHref, openForeignEntity } from '@/lib/desktop'
-import { modal } from '@/lib/wallet'
+import { openWalletModal } from '@/lib/wallet'
 import { Lock } from './Icons'
 
 export interface FrostAction {
@@ -52,7 +52,7 @@ export function useFrostAction(gate: BoardGate, state: 'locked' | 'unlocking' | 
     return { label: busy ?? 'Opening…', verb: '', run: () => undefined }
   }
   if (!isConnected) {
-    return { label: `Members only · ${need}`, verb: 'connect wallet', run: () => (modal ? modal.open() : toGate()) }
+    return { label: `Members only · ${need}`, verb: 'connect wallet', run: () => { void openWalletModal().then((ok) => { if (!ok) toGate() }) } }
   }
   if (me.isLoading) {
     return { label: `Members only · ${need}`, verb: 'checking…', run: toGate }

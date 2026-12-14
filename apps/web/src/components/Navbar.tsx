@@ -10,7 +10,7 @@ import { useMounted } from '@/hooks/useMounted'
 import { useSession } from '@/store/session'
 import { forgetKeys } from '@/lib/aol'
 import { clearOpened } from '@/lib/open-cache'
-import { modal } from '@/lib/wallet'
+import { openWalletModal } from '@/lib/wallet'
 
 export function Navbar() {
   const boards = useBoards()
@@ -113,20 +113,18 @@ export function Navbar() {
           >
             {shortAddress(address)} · disconnect
           </a>
-        ) : mounted && modal ? (
+        ) : mounted ? (
           <a
             href="#"
             onClick={(e) => {
               e.preventDefault()
-              modal?.open()
+              void openWalletModal()
             }}
           >
             connect wallet
           </a>
         ) : (
-          <span className="muted" title={mounted ? 'Set NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID' : undefined}>
-            {mounted ? 'wallet unavailable' : 'connect wallet'}
-          </span>
+          <span className="muted">connect wallet</span>
         )}
         ]
       </span>

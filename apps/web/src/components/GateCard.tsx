@@ -8,7 +8,7 @@ import { useMyMembership, useUnlock } from '@/hooks/useBoard'
 import { useMounted } from '@/hooks/useMounted'
 import { tokenIdentity } from '@/lib/evm'
 import { fmtTokenAmount } from '@/lib/format'
-import { modal } from '@/lib/wallet'
+import { openWalletModal } from '@/lib/wallet'
 import { Mark } from './Mark'
 
 export function GateCard({ board }: { board: ResolvedBoard }) {
@@ -35,7 +35,7 @@ export function GateCard({ board }: { board: ResolvedBoard }) {
       <>
         Members hold at least <b>{fmtTokenAmount(gate.threshold, ident.data?.decimals)} {tokenName}</b> on {CHAIN_LABEL[gate.chain]}.
         <small>Anyone can read what members chose to make public. Connect a wallet that holds the token to read and post everything.</small>
-        {modal && <button onClick={() => modal?.open()}>Connect wallet</button>}
+        <button onClick={() => void openWalletModal()}>Connect wallet</button>
       </>
     )
   } else if (me.isLoading) {
