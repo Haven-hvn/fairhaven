@@ -27,6 +27,13 @@ export function ComicReader({ bytes, threadKey, name, onClose }: { bytes: Uint8A
   const [rtl, setRtl] = useState(false)
   const [fit, setFit] = useState<'height' | 'width'>('height')
   const urls = useRef<string[]>([])
+  const closeRef = useRef<HTMLAnchorElement | null>(null)
+
+  // Move focus into the reader once pages land (the collapsed trigger
+  // unmounted on expand, so focus would otherwise drop to <body>).
+  useEffect(() => {
+    if (pages) closeRef.current?.focus({ preventScroll: true })
+  }, [pages])
 
   useEffect(() => {
     let cancelled = false
@@ -89,9 +96,9 @@ export function ComicReader({ bytes, threadKey, name, onClose }: { bytes: Uint8A
   if (!pages) return <div className="muted">Unpacking {name ?? 'archive'}…</div>
 
   return (
-    <div className="comic">
+    <div className="comic" role="dialog" aria-label={name ?? 'Comic reader'}>
       <div className="comic-bar">
-        <a href="#" onClick={(e) => (e.preventDefault(), onClose())}>close</a>
+        <a href="#" ref={closeRef} onClick={(e) => (e.preventDefault(), onClose())}>close</a>
         {' · '}
         <a href="#" onClick={(e) => (e.preventDefault(), prev())}>‹</a> <b>{index + 1}{spread && index + 1 < pages.length ? `–${index + 2}` : ''}</b> / {pages.length}{' '}
         <a href="#" onClick={(e) => (e.preventDefault(), next())}>›</a>

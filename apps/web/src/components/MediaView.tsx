@@ -42,6 +42,14 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
   const [st, setSt] = useState<State>(() => (cached ? { s: 'open', url: cached.url, bytes: cached.bytes, ...(cached.mime ? { mime: cached.mime } : {}) } : { s: 'idle' }))
   const [expanded, setExpanded] = useState(false)
   const [cancel, setCancel] = useState<(() => void) | null>(null)
+  // Closing an expanded view returns focus to its trigger (the collapsed
+  // branch remounts a fresh node, so re-query by data attribute after tick).
+  const closeExpanded = () => {
+    setExpanded(false)
+    requestAnimationFrame(() => {
+      ref.current?.querySelector<HTMLElement>('[data-media-trigger]')?.focus({ preventScroll: true })
+    })
+  }
 
   // Pick up background prefetch results and in-flight prefetches as they land.
   useEffect(() => {
@@ -145,7 +153,7 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
             <div className="file-info">
               {label} · <a href={st.url} download={media.name ?? 'comic.cbz'}>download</a>
             </div>
-            <ComicReader bytes={st.bytes} threadKey={thread.key} {...(media.name ? { name: media.name } : {})} onClose={() => setExpanded(false)} />
+            <ComicReader bytes={st.bytes} threadKey={thread.key} {...(media.name ? { name: media.name } : {})} onClose={closeExpanded} />
           </div>
         )
       }
@@ -153,7 +161,7 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
         <div className="media-open" ref={ref}>
           <div className="file-info">
             {label} ·{' '}
-            <a href="#" onClick={(e) => (e.preventDefault(), setExpanded(false))}>
+            <a href="#" onClick={(e) => (e.preventDefault(), closeExpanded())}>
               close
             </a>{' '}
             · <a href={st.url} download={media.name ?? 'file'}>download</a>
@@ -177,7 +185,7 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
       <div ref={ref}>
         <div className="file-info">
           File: {label} ·{' '}
-          <a href="#" onClick={(e) => (e.preventDefault(), setExpanded(true))}>
+          <a href="#" data-media-trigger="true" onClick={(e) => (e.preventDefault(), setExpanded(true))}>
             {effectiveKind === 'image' ? 'expand' : effectiveKind === 'video' || effectiveKind === 'audio' ? 'fullsize' : 'open'}
           </a>{' '}
           · <a href={st.url} download={media.name ?? 'file'}>download</a>
@@ -187,7 +195,7 @@ export function MediaView({ thread, media, compact }: { thread: ThreadRecord; me
           {effectiveKind === 'video' && <video className="thumb" src={st.url} controls preload="metadata" />}
           {effectiveKind === 'audio' && <audio src={st.url} controls preload="metadata" />}
           {(effectiveKind === 'pdf' || effectiveKind === 'text' || effectiveKind === 'comic' || effectiveKind === 'comic-rar' || effectiveKind === 'file') && (
-            <div className="tile ready" tabIndex={0} onClick={() => setExpanded(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(true) } }} role="button" title="Open">
+            <div className="tile ready" tabIndex={0} data-media-trigger="true" onClick={() => setExpanded(true)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpanded(true) } }} role="button" title="Open">
               {hint ? <img src={hint} alt="" style={{ filter: 'none', transform: 'none' }} /> : <span>{mimeLabel(media.mime) || 'file'} · ready</span>}
             </div>
           )}
