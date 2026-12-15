@@ -48,7 +48,7 @@ export default function FiltersPage() {
                 </div>
               ))}
               <div style={{ marginTop: 4 }}>
-                <input type="text" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder="0x…" aria-label="Address to hide" style={{ width: 'min(340px, calc(100vw - 170px))' }} />{' '}
+                <input type="text" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder="0x…" aria-label="Address to hide" autoCapitalize="none" autoCorrect="off" spellCheck={false} style={{ width: 'min(340px, calc(100vw - 170px))' }} />{' '}
                 <button disabled={!addrOk} onClick={() => (muteAddress(addr.trim()), setAddr(''))}>
                   Hide
                 </button>

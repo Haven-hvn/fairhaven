@@ -109,7 +109,7 @@ export default function NewBoardPage() {
                   </option>
                 ))}
               </select>{' '}
-              <input type="text" value={token} onChange={(e) => setToken(e.target.value.trim())} placeholder="Token address (0x…)" style={{ width: 'min(340px, calc(100vw - 260px))' }} /> ≥{' '}
+              <input type="text" value={token} onChange={(e) => setToken(e.target.value.trim())} placeholder="Token address (0x…)" autoCapitalize="none" autoCorrect="off" spellCheck={false} style={{ width: 'min(340px, calc(100vw - 260px))' }} /> ≥{' '}
               <input type="text" value={threshold} onChange={(e) => setThreshold(e.target.value.trim())} style={{ width: 80 }} />
               <div className="exposure">
                 In the token's smallest units (usually 1 token = 1000000000000000000).
