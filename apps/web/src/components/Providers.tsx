@@ -203,6 +203,9 @@ export function Providers({ children }: { children: ReactNode }) {
   const theme = useSession((s) => s.theme)
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    // Browser chrome follows the board theme's --bg.
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (meta) meta.content = theme === 'parchment' ? '#ffffee' : '#eef2ff'
   }, [theme])
   return (
     <WagmiProvider config={wagmiCfg as Config} initialState={initialState}>
