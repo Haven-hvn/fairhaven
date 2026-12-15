@@ -54,7 +54,7 @@ export function HideMenu({ owner, boardGate }: { owner: string; boardGate: Board
           <div style={{ marginTop: 4 }}>
             Hide holders of another community:
             <br />
-            <input type="text" value={spec} onChange={(e) => setSpec(e.target.value)} placeholder="gate:8453:0xTOKEN…:1" style={{ width: 300 }} />{' '}
+            <input type="text" value={spec} onChange={(e) => setSpec(e.target.value)} placeholder="gate:8453:0xTOKEN…:1" autoCapitalize="none" autoCorrect="off" spellCheck={false} style={{ width: 300 }} />{' '}
             <button
               disabled={!specGate || !!sameAsBoard}
               onClick={() => {
