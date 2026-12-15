@@ -1,5 +1,10 @@
 /* Fairhaven — dense, square, utilitarian. See docs/UI.md. */
 
+/* No UA blue tap flash on touch devices. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
 :root,
 [data-theme='daybreak'] {
   --bg: #eef2ff;
