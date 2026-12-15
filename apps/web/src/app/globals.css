@@ -26,6 +26,20 @@ html {
   border: 2px solid var(--bg);
 }
 
+::selection {
+  background: var(--link);
+  color: #fff;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
+
 :root,
 [data-theme='daybreak'] {
   --bg: #eef2ff;
