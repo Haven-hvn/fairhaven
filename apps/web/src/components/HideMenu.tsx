@@ -30,7 +30,12 @@ export function HideMenu({ owner, boardGate }: { owner: string; boardGate: Board
   const sameAsBoard = specGate && specGate.tokenAddress === boardGate.tokenAddress && specGate.chain === boardGate.chain
 
   return (
-    <span style={{ position: 'relative' }}>
+    <span
+      style={{ position: 'relative' }}
+      onKeyDown={(e) => {
+        if (e.key === 'Tab') setOpen(false)
+      }}
+    >
       {' '}
       [
       <a href="#" onClick={(e) => (e.preventDefault(), setOpen((o) => !o))}>
